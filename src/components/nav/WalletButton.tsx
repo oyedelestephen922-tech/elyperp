@@ -3,31 +3,31 @@ import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { useBalance, useChainId, useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { Button, Modal, Spinner } from "@/components/ui/primitives";
-import { robinhood } from "@/lib/config";
+import { elysium, HL_APP_URL } from "@/lib/config";
 import { fmtUsd, shortAddr } from "@/lib/format";
-import { forgetStoredKey, useAccountStage, useSession } from "@/lib/lighter/session";
-import { accountSummary } from "@/lib/lighter/positions";
+import { useAccountStore, selectSummary } from "@/store/account";
+import { useTrading } from "@/components/providers/TradingProvider";
 import { OnboardingModal } from "./OnboardingModal";
-import { humanizeError } from "@/lib/errors";
+import { humanizeError } from "@/lib/hl/errors";
 import { formatUnits } from "viem";
 
 export function NetworkBadge() {
   const { isConnected } = useConnection();
   const chainId = useChainId();
   const { mutate: switchChain, isPending } = useSwitchChain();
-  const onRobinhood = chainId === robinhood.id;
+  const onElysium = chainId === elysium.id;
   if (!isConnected) return null;
   return (
     <button
-      onClick={() => !onRobinhood && switchChain({ chainId: robinhood.id })}
-      title={onRobinhood ? `Connected to ${robinhood.name} (chain ${robinhood.id})` : `Switch to ${robinhood.name}`}
+      onClick={() => !onElysium && switchChain({ chainId: elysium.id })}
+      title={onElysium ? `Connected to ${elysium.name} (chain ${elysium.id})` : "Switch to Elysium"}
       className={clsx(
         "hidden sm:flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs",
-        onRobinhood ? "border-line-2 text-fg" : "border-warn/40 text-warn bg-warn/5 hover:bg-warn/10",
+        onElysium ? "border-line-2 text-fg" : "border-warn/40 text-warn bg-warn/5 hover:bg-warn/10",
       )}
     >
-      <span className={clsx("h-1.5 w-1.5 rounded-full", onRobinhood ? "bg-accent" : "bg-warn")} />
-      {isPending ? "Switching…" : onRobinhood ? robinhood.name : "Wrong network"}
+      <span className={clsx("h-1.5 w-1.5 rounded-full", onElysium ? "bg-accent" : "bg-warn")} />
+      {isPending ? "Switching…" : onElysium ? elysium.name : "Wrong network"}
     </button>
   );
 }
@@ -41,17 +41,12 @@ export function WalletButton() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [onboardOpen, setOnboardOpen] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
-  const { stage, accountIndex } = useAccountStage();
-  const account = useSession((s) => s.account);
-  const totalValue = accountSummary(account)?.equity ?? null;
-  // Drops this browser's Lighter API key; trading asks for a new one next time.
-  const forgetKey = () => {
-    if (!address || accountIndex == null) return;
-    forgetStoredKey(address, accountIndex);
-    location.reload();
-  };
-  const { data: gasBal } = useBalance({ address, chainId: robinhood.id, query: { enabled: !!address } });
+  const states = useAccountStore((s) => s.states);
+  const loaded = useAccountStore((s) => s.loaded);
+  const { status, revoke } = useTrading();
+  const { data: hype } = useBalance({ address, chainId: elysium.id, query: { enabled: !!address } });
   const menuRef = useRef<HTMLDivElement>(null);
+  const equity = selectSummary(states).equity;
 
   useEffect(() => {
     const h = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setMenuOpen(false);
@@ -88,7 +83,7 @@ export function WalletButton() {
                 onClick={async () => {
                   setConnectError(null);
                   try {
-                    await connect({ connector: c, chainId: robinhood.id });
+                    await connect({ connector: c, chainId: elysium.id });
                     setPickerOpen(false);
                   } catch (e) {
                     setConnectError(humanizeError(e));
@@ -114,22 +109,20 @@ export function WalletButton() {
   return (
     <div className="flex items-center gap-2" ref={menuRef}>
       <NetworkBadge />
-      {stage === "ready" ? (
-        <button onClick={() => setOnboardOpen(true)} className="hidden sm:flex flex-col items-end leading-tight px-2" title="Lighter account equity">
-          <span className="text-[10px] text-faint">Account</span>
-          <span className="num text-xs">{fmtUsd(totalValue)}</span>
-        </button>
-      ) : stage === "no_account" || stage === "no_key" ? (
-        <Button variant="accent" className="!py-1.5 hidden sm:inline-flex" onClick={() => setOnboardOpen(true)}>{stage === "no_account" ? "Deposit" : "Enable trading"}</Button>
-      ) : stage === "checking" ? (
-        <span className="hidden sm:block px-2"><Spinner /></span>
-      ) : null}
+      <button
+        onClick={() => setOnboardOpen(true)}
+        className="hidden sm:flex flex-col items-end leading-tight px-2"
+        title="Hyperliquid account equity (all dexes)"
+      >
+        <span className="text-[10px] text-faint">Equity</span>
+        <span className="num text-xs">{loaded ? fmtUsd(equity) : <Spinner />}</span>
+      </button>
       <div className="relative">
         <button
           onClick={() => setMenuOpen((o) => !o)}
           className="flex items-center gap-2 rounded-md border border-line-2 bg-raised px-2.5 py-1.5 text-xs hover:border-accent/40"
         >
-          <span className={clsx("h-1.5 w-1.5 rounded-full", stage === "ready" ? "bg-accent" : "bg-faint")} />
+          <span className={clsx("h-1.5 w-1.5 rounded-full", status === "ready" ? "bg-accent" : "bg-faint")} />
           <span className="num">{shortAddr(address)}</span>
         </button>
         {menuOpen && (
@@ -137,17 +130,15 @@ export function WalletButton() {
             <div className="px-2 py-1.5 text-muted">
               <div className="num text-fg break-all">{address}</div>
               <div className="mt-1">via {connector?.name}</div>
-              {gasBal && <div className="mt-1 num">{Number(formatUnits(gasBal.value, gasBal.decimals)).toFixed(4)} {robinhood.nativeCurrency.symbol} on {robinhood.name}</div>}
-              {accountIndex != null && <div className="mt-1">Lighter account <span className="num text-fg">#{accountIndex}</span></div>}
-              <div className="mt-1">Trading: <span className={stage === "ready" ? "text-accent" : "text-warn"}>{STAGE_LABEL[stage]}</span></div>
+              {hype && <div className="mt-1 num">{Number(formatUnits(hype.value, hype.decimals)).toFixed(4)} HYPE on {elysium.name}</div>}
+              <div className="mt-1">Trading key: <span className={status === "ready" ? "text-accent" : "text-warn"}>{status === "ready" ? "approved" : status}</span></div>
             </div>
             <div className="border-t border-line my-1" />
             <MenuItem onClick={() => { setOnboardOpen(true); setMenuOpen(false); }}>Deposit & account setup</MenuItem>
             <MenuItem onClick={() => navigator.clipboard?.writeText(address ?? "")}>Copy address</MenuItem>
-            <MenuItem href={`${robinhood.blockExplorers?.default.url}/address/${address}`}>View on Robinhood Chain explorer</MenuItem>
-            {stage === "ready" && address && (
-              <MenuItem onClick={() => { forgetKey(); setMenuOpen(false); }}>Forget trading key in this browser</MenuItem>
-            )}
+            <MenuItem href={`${elysium.blockExplorers?.default.url}/address/${address}`}>View on Elysium explorer</MenuItem>
+            <MenuItem href={`${HL_APP_URL}/explorer/address/${address}`}>View on Hyperliquid explorer</MenuItem>
+            {status === "ready" && <MenuItem onClick={() => { revoke(); setMenuOpen(false); }}>Forget trading key on this device</MenuItem>}
             <MenuItem onClick={() => { disconnect(); setMenuOpen(false); }} danger>Disconnect</MenuItem>
           </div>
         )}
@@ -156,14 +147,6 @@ export function WalletButton() {
     </div>
   );
 }
-
-const STAGE_LABEL: Record<string, string> = {
-  disconnected: "not connected",
-  checking: "checking…",
-  no_account: "no Lighter account yet",
-  no_key: "not enabled in this browser",
-  ready: "enabled",
-};
 
 function MenuItem({ children, onClick, href, danger }: { children: React.ReactNode; onClick?: () => void; href?: string; danger?: boolean }) {
   const cls = clsx("block w-full text-left rounded px-2 py-1.5 hover:bg-raised", danger ? "text-short" : "text-fg");

@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-export type TxState = "pending" | "submitted" | "open" | "filled" | "partial" | "cancelled" | "rejected" | "failed";
+import type { TxState } from "@/lib/hl/trade";
 
 export interface Toast {
   id: string;

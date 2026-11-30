@@ -1,11 +1,11 @@
 /**
  * Server only. Publishes Agent SI scan results to the Elyperp Intelligence registry on
- * Robinhood Chain with the publisher key in ELYPERP_PUBLISHER_KEY (never NEXT_PUBLIC_).
+ * Elysium with the publisher key in ELYPERP_PUBLISHER_KEY (never NEXT_PUBLIC_).
  * Does nothing unless both the key and NEXT_PUBLIC_INTEL_REGISTRY are set.
  */
 import { createPublicClient, createWalletClient, http, parseEther, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { robinhood } from "@/lib/config";
+import { elysium } from "@/lib/config";
 import type { Report } from "@/lib/intel/agentsi";
 import { REGISTRY_ABI, REGISTRY_ADDRESS, registryKeyParts, reportHash, tierCode, TIER_NAMES, type OnchainRecord } from "@/lib/intel/registry";
 
@@ -13,10 +13,10 @@ import { REGISTRY_ABI, REGISTRY_ADDRESS, registryKeyParts, reportHash, tierCode,
 const MIN_REPUBLISH_MS = 6 * 60 * 60 * 1000;
 /** Hard cap on transactions per server instance per hour. */
 const MAX_PER_HOUR = 30;
-/** Stop publishing (and log) when the publisher holds less ETH than this. */
-const MIN_BALANCE = parseEther("0.0005");
+/** Stop publishing (and log) when the publisher holds less HYPE than this (gas on Elysium is paid in HYPE). */
+const MIN_BALANCE = parseEther("0.001");
 
-const publicClient = createPublicClient({ chain: robinhood, transport: http(undefined, { timeout: 10_000 }) });
+const publicClient = createPublicClient({ chain: elysium, transport: http(undefined, { timeout: 10_000 }) });
 
 function publisherAccount() {
   const k = process.env.ELYPERP_PUBLISHER_KEY?.trim();
@@ -88,7 +88,7 @@ export async function publishScan(report: Report): Promise<PublishResult> {
 
       const balance = await publicClient.getBalance({ address: account.address });
       if (balance < MIN_BALANCE) {
-        console.error(`[intel-registry] publisher ${account.address} is low on ETH; not publishing.`);
+        console.error(`[intel-registry] publisher ${account.address} is low on HYPE; not publishing.`);
         return { status: "skipped", reason: "publisher low on gas" };
       }
 
@@ -101,7 +101,7 @@ export async function publishScan(report: Report): Promise<PublishResult> {
         functionName: "publish",
         args: [chain, token, hash, tier, BigInt(scannedAt)],
       });
-      const wallet = createWalletClient({ account, chain: robinhood, transport: http(undefined, { timeout: 15_000 }) });
+      const wallet = createWalletClient({ account, chain: elysium, transport: http(undefined, { timeout: 15_000 }) });
       const tx = await wallet.writeContract(request);
       sent.push(now);
       console.log(`[intel-registry] published ${chain}:${token} tier ${tier} tx ${tx}`);

@@ -433,7 +433,7 @@ function timeAgo(iso: string) {
 }
 
 function RankBoard({ onOpen }: { onOpen: (address: string, chain: string) => void }) {
-  const [chain, setChain] = useState("robinhood");
+  const [chain, setChain] = useState("solana");
   const [data, setData] = useState<{ rows: RankRow[]; chains?: { chain: string; tokens: number }[]; at?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -455,7 +455,7 @@ function RankBoard({ onOpen }: { onOpen: (address: string, chain: string) => voi
           <div className="text-[11px] text-faint">Highest-scoring tokens Agent SI has scanned. Click one to open its latest report.</div>
         </div>
         <select value={chain} onChange={(e) => setChain(e.target.value)} className="bg-panel-2 border border-line-2 rounded px-2 py-1 text-xs text-muted">
-          {(data?.chains ?? [{ chain: "robinhood", tokens: 0 }]).map((c) => <option key={c.chain} value={c.chain}>{chainName(c.chain)}{c.tokens ? ` (${c.tokens})` : ""}</option>)}
+          {(data?.chains ?? [{ chain: "solana", tokens: 0 }]).map((c) => <option key={c.chain} value={c.chain}>{chainName(c.chain)}{c.tokens ? ` (${c.tokens})` : ""}</option>)}
           {data?.chains && !data.chains.some((c) => c.chain === chain) && <option value={chain}>{chainName(chain)}</option>}
         </select>
       </div>

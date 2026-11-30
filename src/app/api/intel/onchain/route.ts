@@ -4,7 +4,7 @@ import { readRecord } from "@/lib/server/registry";
 
 export const dynamic = "force-dynamic";
 
-/** The latest scan recorded on the Elyperp Intelligence registry (Robinhood Chain) for a token. */
+/** The latest scan recorded on the Elyperp Intelligence registry (Elysium) for a token. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const address = cleanAddress(url.searchParams.get("address"));
@@ -17,6 +17,6 @@ export async function GET(req: Request) {
     return Response.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[intel-onchain]", e);
-    return jsonError(502, "Couldn't read the Robinhood Chain registry right now.");
+    return jsonError(502, "Couldn't read the Elysium registry right now.");
   }
 }

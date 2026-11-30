@@ -1,12 +1,14 @@
 # Elyperp
 
-Perpetuals exchange front end on Robinhood Chain. Orders execute on Lighter's Robinhood Chain exchange: crypto perps plus US stock, ETF, gold/silver and pre-IPO perps. Collateral is USDG deposited on Robinhood Chain.
+Perps exchange frontend for the Elysium ecosystem, live at https://www.elyperp.xyz. Orders execute on Hyperliquid (HyperCore) mainnet: crypto perps plus stock, index, commodity and FX perps from HIP-3 builder dexes. Wallets connect on Elysium mainnet (Kinetiq's L2 on HyperEVM, chain 99901, gas in HYPE).
 
-Non-custodial. No backend secrets and no venue sign-up fee. Funds sit in Lighter's contract on Robinhood Chain, and orders are signed in the browser with Lighter's own signer and sent straight to Lighter.
+Also: a landing page, legal pages (terms, privacy, risk), and the Intelligence page (token checks by Agent SI, recorded on an Elysium contract).
+
+Non-custodial. No backend secrets. Orders are signed in the browser and sent straight to Hyperliquid.
 
 ## Stack
 
-Next.js 15, TypeScript, Tailwind 4, wagmi 3 / viem, Lighter's browser signer (WASM, from `lighter-go/web-wasm`), TradingView Lightweight Charts, zustand, vitest.
+Next.js 15, TypeScript, Tailwind 4, wagmi 3 / viem, [@nktkas/hyperliquid](https://github.com/nktkas/hyperliquid), TradingView Lightweight Charts, zustand, vitest.
 
 ## Setup
 
@@ -21,54 +23,55 @@ npm run dev                     # http://localhost:3000
 Other scripts:
 
 ```bash
-npm test                        # unit tests, including Lighter's WASM signer
-npm run live-check              # read-only checks against Lighter's live API and Robinhood Chain
+npm test                        # unit tests
+npm run live-check mainnet      # read-only check against the live API (or testnet)
 npm run build && npm start
 ```
 
 ## Env
 
-Nothing is required. Trading works with an empty env.
-
 | Var | Default | |
 |---|---|---|
-| `NEXT_PUBLIC_LIGHTER_INTEGRATOR_INDEX` | empty | Lighter account index that collects Elyperp's builder fee. Empty = no fee. |
-| `NEXT_PUBLIC_LIGHTER_INTEGRATOR_TAKER_FEE` | empty | Builder taker fee in Lighter fee units (1,000,000 = 100%, so 25 = 0.0025%). |
-| `NEXT_PUBLIC_LIGHTER_INTEGRATOR_MAKER_FEE` | empty | Builder maker fee, same units. |
+| `NEXT_PUBLIC_HL_NETWORK` | `mainnet` | `mainnet` or `testnet`. Elysium follows it (99901 or 99801). |
+| `NEXT_PUBLIC_ELYSIUM_CHAIN_ID` / `_CHAIN_NAME` / `_RPC_URL` / `_EXPLORER_URL` | Kinetiq's public values | Override only if needed (e.g. an Alchemy RPC for heavy traffic). Mainnet RPC `https://rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/explorer`. |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | empty | WalletConnect is off unless set |
-| `NEXT_PUBLIC_ROBINHOOD_RPC_URL` | public Robinhood RPC | rate-limited; use a provider key for heavy traffic |
-| `NEXT_PUBLIC_INTEL_REGISTRY` | empty | Address of the deployed `ElyperpIntelRegistry`. Empty = no on-chain record. |
-| `ELYPERP_PUBLISHER_KEY` | empty | **Server only, mark Sensitive.** Private key of the registry publisher wallet. Never prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_X_URL` / `NEXT_PUBLIC_TELEGRAM_URL` | X: x.com/elyperp | Footer links. Telegram hidden when empty. |
+| `NEXT_PUBLIC_INTEL_REGISTRY` | empty | Address of `ElyperpIntelRegistry` on Elysium. Empty = no on-chain scan record. |
+| `ELYPERP_PUBLISHER_KEY` | empty | **Server only, mark Sensitive.** Registry publisher key. Never prefix with `NEXT_PUBLIC_`. |
+| `TESTNET_PRIVATE_KEY` | | only for `scripts/testnet-trade.ts` |
 
-### Builder fee
-
-Lighter only lets a partner fee apply to accounts on the Plus or Premium tiers, and only after the trader approves it (one wallet signature, offered in Account setup). Standard accounts trade fee-free and Elyperp sends their orders without any partner fields. To collect fees: open a Lighter account on Robinhood Chain (deposit at https://robinhoodchain.lighter.xyz), put its account index and the fees in the env vars above, and redeploy. If Lighter ever rejects the fee on an order, Elyperp re-sends that order without it.
-
-## Network
-
-| | |
-|---|---|
-| Robinhood Chain | chain ID `4663`, gas in ETH, RPC `https://rpc.mainnet.chain.robinhood.com`, explorer `https://robinhoodchain.blockscout.com` |
-| USDG | `0x5fc5360d0400a0fd4f2af552add042d716f1d168`, 6 decimals, Lighter asset id 3 |
-| Lighter contract on Robinhood Chain | `0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d` |
-| Lighter API | `https://api.rh.lighter.xyz`, WebSocket `wss://api.rh.lighter.xyz/stream`, signing chain id `466324` |
-
-`npm run live-check` re-verifies the contract address against Lighter's `/info` and the USDG decimals on chain.
+Note: Elysium here is Kinetiq's L2 on HyperEVM (gas in HYPE). Don't use `elysiumTestnet` from `viem/chains`. That's an older, unrelated chain (id 1338).
 
 ## How it works
 
-- **Markets.** `/api/v1/orderBookDetails` (every minute) plus the `market_stats/all` WebSocket channel for live prices, funding, volume and open interest. URLs are `/trade/BTC`.
-- **Order book and trades.** `order_book/{id}` (snapshot, then deltas) and `trade/{id}` channels over one shared WebSocket.
-- **Charts.** History from `/api/v1/candles`, live bar built from the trade stream.
-- **Account.** The wallet's Lighter account comes from `/api/v1/accountsByL1Address`; the first USDG deposit (`deposit(to, 3, 0, amount)` on Lighter's contract) creates it. "Enable trading" makes an API key in the browser with Lighter's signer, the wallet signs Lighter's "Register Lighter Account" message, and the key is stored in local storage. It signs orders, cancels, leverage changes and withdrawals (which always pay out to the owner's address).
-- **Orders.** Market (IOC at a worst price from the chosen slippage), limit (GTC up to 28 days, IOC, post-only), reduce-only, TP/SL attached to an entry (grouped OTO/OTOCO), TP/SL on a position (OCO tied to the position), close and partial close, cancel.
-- **Sent from the browser.** Lighter applies its own eligibility checks by the caller's IP. Every transaction is sent from the user's browser, never through Elyperp's server, so Lighter sees the trader's own connection.
+- **Markets.** `perpDexs`, `allPerpMetas`, `perpCategories`, `spotMeta`, plus one `allDexsAssetCtxs` websocket snapshot. That's a fixed number of calls no matter how many dexes exist (testnet has ~280). The list refreshes every 5 min, so new listings show up on their own. HIP-3 asset id = `100000 + dexIndex * 10000 + index`.
+- **Prices.** The all-dex stream pushes every ~12s; the market you're on also uses `activeAssetCtx` (~1s). If nothing arrives for 30s, prices are marked stale.
+- **Account.** `allDexsClearinghouseState`, `orderUpdates` and `userFills` over websocket, with http polling as a fallback.
+- **Signing.** The wallet signs `approveAgent` once for a key generated in the browser. That key signs orders and can't withdraw. No seed phrase or private key is ever asked for.
+- **Orders.** Market (IOC with a slippage cap), limit (GTC/IOC/ALO), reduce-only, TP/SL on entry or on an open position, full or partial close, cancel, leverage, and cross/isolated. Each leg shows the exchange's actual status, so a rejected order never shows as filled.
+- **Checks before sending.** Lot and tick rounding, $10 minimum, leverage cap, max size from `activeAssetData`, TP/SL direction, inactive markets, and a lock against double submits.
 
-API route: `/api/health`.
+API routes: `/api/markets` (discovery; serves the last result instantly and refreshes in the background), `/api/candles`, `/api/health`.
+
+## Wallet / Elysium
+
+Elysium mainnet: chain 99901, HYPE, RPC `https://rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/explorer` (testnet: 99801, `https://testnet-rpc.elysium.kinetiq.xyz`). The app offers to add or switch to it. Your EVM address is your Hyperliquid account.
+
+## Funding the account
+
+Connecting a wallet doesn't move any money. Ways to get USDC onto HyperCore:
+
+- Arbitrum USDC through the Hyperliquid bridge (min 5 USDC)
+- HyperEVM USDC through Circle's `CoreDepositWallet.deposit(amount, 0)`
+- Elysium → HyperEVM through Kinetiq's bridge (https://elysium.kinetiq.xyz/bridge), then the route above
+
+Kinetiq's ElysiumCoreWriter (contracts on Elysium placing orders on HyperCore) ships in an ArbOS upgrade about four weeks after Elysium mainnet (Nov 9, 2026). Elyperp doesn't need it: users trade on their own Hyperliquid account directly.
+
+The setup dialog also handles moving spot USDC to perps, approving the trading key, and turning on HIP-3 dex abstraction.
 
 ## Intelligence (`/intelligence`)
 
-Token checks powered by [Agent SI](https://agentsi.site) (built by PANTHER), recorded on Robinhood Chain. Users never connect a wallet or sign anything for it.
+Token checks powered by [Agent SI](https://agentsi.site) (built by PANTHER), recorded on Elysium. Users never connect a wallet or sign anything for it.
 
 - **Server proxy.** Agent SI refuses calls from other sites' pages, so the browser only talks to Elyperp's own routes, which call Agent SI from the server: `/api/intel/detect`, `/api/intel/scan` (streams Agent SI's NDJSON steps straight through, 100 s timeout), `/api/intel/report`, `/api/intel/rank`, `/api/intel/live`. Code: `src/lib/server/agentsi.ts`.
 - **Limits and caching.** Per-IP limits (6 scans a minute, 2 forced rescans; per server instance) and short in-memory caches for detect, report, rank and live. Scans are never cached by Elyperp; Agent SI may return its own recent result, which the page labels "Agent SI cached result".
@@ -76,20 +79,27 @@ Token checks powered by [Agent SI](https://agentsi.site) (built by PANTHER), rec
 - **What's shown.** Agent SI's own SI Score, tier, confidence and deductions (no Elyperp score), every finding with its evidence and source, a controls table (owner, proxy, mint, pause, blacklist, limits, taxes, authorities), holders, liquidity and Agent SI's scan history. Each value shows where it was read and when. Missing data is shown as missing, never as a pass.
 - **History.** Scans are saved in the browser (`elyperp:intel:history:v1`, 40 entries). Opening a token again compares it with the previous real scan: score, liquidity, owner, controls, top-10 holders and findings.
 - **Links.** `/intelligence?address=…&chain=…` opens the latest saved Agent SI report (labelled "Saved report"); "Open full Agent SI report" goes to `agentsi.site/scan/<chain>/<address>`.
-- **On-chain record.** Each finished scan is recorded on the `ElyperpIntelRegistry` contract on Robinhood Chain (report hash, tier, scan time) by the server's publisher key, after the response is sent. The report page shows the record and whether it matches. Off until `NEXT_PUBLIC_INTEL_REGISTRY` and `ELYPERP_PUBLISHER_KEY` are set; deploy and verify steps are in [`contracts/README.md`](contracts/README.md).
+- **On-chain record.** Each finished scan is recorded on the `ElyperpIntelRegistry` contract on Elysium (report hash, tier, scan time) by the server's publisher key, after the response is sent. The report page shows the record and whether it matches. Off until `NEXT_PUBLIC_INTEL_REGISTRY` and `ELYPERP_PUBLISHER_KEY` are set; deploy and verify steps are in [`contracts/README.md`](contracts/README.md).
 
 ## Testing
 
-- `npm test`: market parsing, categories, integer scaling, order building (market/limit/TIF/TP/SL), positions and formatting against trimmed real API responses, plus the WASM signer run in Node (field-for-field match with lighter-python's native signer).
-- `npm run live-check`: API status, contract address, market list, candles, account lookup, WebSocket snapshots, Robinhood RPC and USDG decimals.
+- `npm test`: discovery against stubbed API responses, rounding, liquidation math, order validation, status mapping, and agent signature recovery.
+- `npm run live-check mainnet|testnet`: discovery, asset ids, candles vs mark, book, websocket streams, and checks that a bad signature is rejected.
+- Intelligence and registry: `tests/intel.test.ts`, `tests/registry.test.ts`; `tests/registry.it.test.ts` runs against a local chain (see the file). Contract tests: `cd contracts && npm test`.
+- `TESTNET_PRIVATE_KEY=0x... npx tsx scripts/testnet-trade.ts --with-fill`: resting order, cancel, a too-small order getting rejected, then opening and closing a position. Testnet funds: https://app.hyperliquid-testnet.xyz/drip
 
 ## Deploy (Vercel)
 
-The repo is connected to the Vercel project, so pushing to `main` deploys. Check `/api/health` afterwards.
+The repo is connected to the Vercel project, so pushing to `main` deploys production. Set the env vars in the Vercel project. The install command is `npm install` (`.npmrc` already sets `legacy-peer-deps`). Check `/api/health` after deploying.
 
 ## Known gaps
 
 - Lightweight Charts only allows horizontal-line drawings; full drawing tools need TradingView's licensed Advanced Charts.
-- No pre-trade liquidation estimate. Open positions show Lighter's own liquidation price.
-- Deposits and withdrawals are USDG on Robinhood Chain only.
-- The signer is a 7.7 MB WASM file (compressed in transit). It only downloads for wallets that enable trading.
+- Pre-trade liquidation price is an estimate. Open positions use Hyperliquid's number.
+- The stock-market session indicator ignores exchange holidays.
+- HIP-3 dexes with non-USDC collateral (USDH, USDE, etc.) need that token in the account.
+- The rate limiters on the API routes (including Intelligence) are in-memory, so they're per instance. Use Redis/Upstash if you need a global limit.
+
+## History
+
+Nov 8: Hyperliquid + Elysium testnet. Nov 11-29: moved to Robinhood Chain (Orderly, then Lighter). Nov 30: back to Hyperliquid, now on Elysium mainnet, keeping the landing, legal and Intelligence work.

@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-10 grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] text-sm">
         <div className="flex flex-col gap-3">
           <Logo />
-          <p className="text-muted max-w-xs">Perpetuals on Robinhood Chain. A non-custodial interface to Lighter&apos;s order book.</p>
+          <p className="text-muted max-w-xs">Perpetuals for the Elysium ecosystem. A non-custodial interface to Hyperliquid&apos;s order book.</p>
         </div>
         <Col title="Product">
           <FLink href="/trade/BTC">Trade</FLink>
@@ -26,8 +26,8 @@ export function SiteFooter() {
         <Col title="Community">
           {SOCIAL.x && <FLink href={SOCIAL.x} external>X</FLink>}
           {SOCIAL.telegram && <FLink href={SOCIAL.telegram} external>Telegram</FLink>}
-          <FLink href={LINKS.lighterApp} external>Lighter</FLink>
-          <FLink href={LINKS.robinhoodDocs} external>Robinhood Chain</FLink>
+          <FLink href={LINKS.hyperliquidDocs} external>Hyperliquid</FLink>
+          <FLink href={LINKS.elysiumDocs} external>Elysium</FLink>
         </Col>
       </div>
       <div className="border-t border-line">

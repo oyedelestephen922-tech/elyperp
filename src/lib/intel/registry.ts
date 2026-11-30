@@ -1,5 +1,5 @@
 /**
- * Elyperp Intelligence registry on Robinhood Chain (contracts/contracts/ElyperpIntelRegistry.sol).
+ * Elyperp Intelligence registry on Elysium (contracts/contracts/ElyperpIntelRegistry.sol).
  * Shared by the server (publishing) and the browser (checking a report against its record).
  */
 import { getAddress, isAddress, keccak256, stringToHex, type Hex } from "viem";

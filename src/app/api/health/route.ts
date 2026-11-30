@@ -1,38 +1,30 @@
 import { NextResponse } from "next/server";
-import { INTEGRATOR_ENABLED, LIGHTER, robinhood } from "@/lib/config";
+import { getInfo } from "@/lib/hl/clients";
+import { HL_API_URL, HL_NETWORK, elysium } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const out: Record<string, unknown> = {
-    exchange: "lighter",
-    api: LIGHTER.apiUrl,
-    builderFee: INTEGRATOR_ENABLED,
-    robinhoodChainId: robinhood.id,
-  };
   const started = Date.now();
+  const out: Record<string, unknown> = { network: HL_NETWORK, api: HL_API_URL, elysiumChainId: elysium.id };
   try {
-    const [status, info] = await Promise.all([
-      fetch(`${LIGHTER.apiUrl}/`, { cache: "no-store", signal: AbortSignal.timeout(5000) }).then((r) => r.json() as Promise<{ status?: number }>),
-      fetch(`${LIGHTER.apiUrl}/info`, { cache: "no-store", signal: AbortSignal.timeout(5000) }).then((r) => r.json() as Promise<{ contract_address?: string }>),
-    ]);
-    const contractOk = (info.contract_address ?? "").toLowerCase() === LIGHTER.contract.toLowerCase();
-    out.lighter = { ok: status.status === 200 && contractOk, contractMatches: contractOk, latencyMs: Date.now() - started };
+    const [dexes, status] = await Promise.all([getInfo().perpDexs(), getInfo().exchangeStatus().catch(() => null)]);
+    out.hyperliquid = { ok: true, perpDexCount: dexes.length, exchangeStatus: status, latencyMs: Date.now() - started };
   } catch (e) {
-    out.lighter = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    out.hyperliquid = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
   try {
-    const r = await fetch(robinhood.rpcUrls.default.http[0], {
+    const r = await fetch(elysium.rpcUrls.default.http[0], {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
       signal: AbortSignal.timeout(5000),
     });
     const j = await r.json();
-    out.robinhood = { ok: Number(j.result) === robinhood.id, chainId: Number(j.result) };
+    out.elysium = { ok: Number(j.result) === elysium.id, chainId: Number(j.result) };
   } catch (e) {
-    out.robinhood = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    out.elysium = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  const ok = (out.lighter as { ok: boolean }).ok;
+  const ok = (out.hyperliquid as { ok: boolean }).ok;
   return NextResponse.json(out, { status: ok ? 200 : 503 });
 }

@@ -2,48 +2,46 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useMarketBySlug, useMarkets, usePrefs } from "@/store/markets";
-import { useAccountStage } from "@/lib/lighter/session";
-import { useOpenOrders, usePositions } from "@/lib/lighter/positions";
+import { useMarkets, usePrefs } from "@/store/markets";
+import { selectPositions, useAccountStore } from "@/store/account";
 import { MarketHeader } from "./MarketHeader";
 import { Chart, type ChartLine } from "./Chart";
 import { BookAndTrades } from "./OrderBook";
 import { OrderPanel } from "./OrderPanel";
 import { AccountTabs } from "./AccountTabs";
 import { Spinner, Tabs } from "@/components/ui/primitives";
+import { useLiveCoinCtx } from "@/hooks/useMarketData";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-export function TradeTerminal({ slug }: { slug: string }) {
-  const market = useMarketBySlug(slug);
+export function TradeTerminal({ coin }: { coin: string }) {
+  const market = useMarkets((s) => s.markets[coin]);
   const loaded = useMarkets((s) => s.loaded);
   const error = useMarkets((s) => s.error);
   const { layout, setLayout } = usePrefs();
-  const { stage } = useAccountStage();
-  const positions = usePositions(market?.id ?? -1);
-  const orders = useOpenOrders(market?.id ?? -1);
+  const states = useAccountStore((s) => s.states);
+  const orders = useAccountStore((s) => s.openOrders);
   const [mobileTab, setMobileTab] = useState<"chart" | "book" | "trade">("chart");
+  useLiveCoinCtx(market ? coin : null);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const isWide = useMediaQuery("(min-width: 1024px)");
 
   const lines = useMemo<ChartLine[]>(() => {
     const out: ChartLine[] = [];
-    if (!market || stage !== "ready") return out;
-    for (const p of positions) {
-      const long = p.qty > 0;
-      out.push({ price: p.entry, color: long ? "#18d98b" : "#f2495e", title: `Entry ${long ? "long" : "short"}` });
-      if (p.liq) out.push({ price: p.liq, color: "#f2b84b", title: "Liq.", dashed: true });
+    const p = selectPositions(states).find((x) => x.coin === coin);
+    if (p) {
+      out.push({ price: p.entryPx, color: p.side === "long" ? "#18d98b" : "#f2495e", title: `Entry ${p.side}` });
+      if (p.liqPx) out.push({ price: p.liqPx, color: "#f2b84b", title: "Liq.", dashed: true });
     }
-    for (const o of orders) {
-      const px = Number(o.trigger_price) > 0 ? Number(o.trigger_price) : Number(o.price);
-      if (px > 0) out.push({ price: px, color: o.is_ask ? "#f2495e99" : "#18d98b99", title: o.type.replace(/-/g, " "), dashed: true });
-    }
+    orders.filter((o) => o.coin === coin).forEach((o) =>
+      out.push({ price: Number(o.isTrigger ? o.triggerPx : o.limitPx), color: o.side === "B" ? "#18d98b99" : "#f2495e99", title: o.orderType, dashed: true }),
+    );
     return out;
-  }, [positions, orders, market, stage]);
+  }, [states, orders, coin]);
 
   if (!loaded) {
     return (
       <div className="flex-1 grid place-items-center text-sm text-muted">
-        {error ? <span className="text-short max-w-md text-center">Couldn&apos;t load markets from Lighter: {error}</span> : <span className="flex items-center gap-2"><Spinner /> Loading markets…</span>}
+        {error ? <span className="text-short max-w-md text-center">Couldn&apos;t load markets from Hyperliquid: {error}</span> : <span className="flex items-center gap-2"><Spinner /> Discovering markets…</span>}
       </div>
     );
   }
@@ -51,14 +49,15 @@ export function TradeTerminal({ slug }: { slug: string }) {
     return (
       <div className="flex-1 grid place-items-center text-sm text-muted text-center px-4">
         <div>
-          <p>Market <span className="num text-fg">{slug}</span> isn&apos;t listed on Lighter&apos;s Robinhood Chain exchange.</p>
+          <p>Market <span className="num text-fg">{coin}</span> isn&apos;t listed on Hyperliquid{coin.includes(":") ? " for that HIP-3 dex" : ""}.</p>
           <Link href="/markets" className="text-accent mt-2 inline-block">Browse available markets →</Link>
         </div>
       </div>
     );
   }
 
-  const chart = <Chart marketId={market.id} pricePrecision={market.pxDecimals} lines={lines} />;
+  const pricePrecision = Math.max(0, 6 - market.szDecimals);
+  const chart = <Chart coin={market.coin} pricePrecision={pricePrecision} lines={lines} />;
 
   return (
     <div className="flex flex-col gap-1 p-1 flex-1 min-h-0">
@@ -73,7 +72,7 @@ export function TradeTerminal({ slug }: { slug: string }) {
             <div className="w-[300px] lg:w-[320px] shrink-0 overflow-y-auto scroll-thin"><OrderPanel market={market} /></div>
           </div>
           <div className="flex gap-1 min-h-[260px] flex-1">
-            <AccountTabs filterMarketId={market.id} className="flex-1 min-w-0" />
+            <AccountTabs filterCoin={market.coin} className="flex-1 min-w-0" />
             {((layout === "standard" && !isWide) || layout === "chart") && (
               <BookAndTrades market={market} className={layout === "chart" ? "w-[300px] shrink-0" : "w-[260px] shrink-0"} />
             )}
@@ -95,7 +94,7 @@ export function TradeTerminal({ slug }: { slug: string }) {
           {mobileTab === "chart" && <div className="panel h-[55vh] overflow-hidden">{chart}</div>}
           {mobileTab === "book" && <BookAndTrades market={market} className="h-[60vh]" />}
           {mobileTab === "trade" && <OrderPanel market={market} />}
-          <AccountTabs filterMarketId={market.id} className="min-h-[300px]" />
+          <AccountTabs filterCoin={market.coin} className="min-h-[300px]" />
         </div>
       )}
     </div>

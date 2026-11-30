@@ -1,10 +1,10 @@
 /**
- * Fallback for manual verification on Blockscout (if `npm run verify` is blocked).
+ * Fallback for manual verification on the Elysium explorer (if `npm run verify` fails).
  *
  *   npm run verify:files -- <contract address>
  *
  * Writes verify/ElyperpIntelRegistry.standard-input.json and prints what to enter on
- * https://robinhoodchain.blockscout.com/address/<address>/contract-verification
+ * https://elysium.kinetiq.xyz/explorer/address/<address>/contract-verification
  * (method: "Solidity (Standard JSON input)").
  */
 import fs from "fs";
@@ -33,7 +33,7 @@ async function main() {
   } else {
     console.log("Constructor args:  set OWNER_ADDRESS and PUBLISHER_ADDRESS in .env to print them");
   }
-  if (address && isAddress(address)) console.log(`\nOpen: https://robinhoodchain.blockscout.com/address/${getAddress(address)}/contract-verification`);
+  if (address && isAddress(address)) console.log(`\nOpen: https://elysium.kinetiq.xyz/explorer/address/${getAddress(address)}/contract-verification`);
 }
 
 main().catch((e) => {

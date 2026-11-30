@@ -12,22 +12,23 @@ const config: HardhatUserConfig = {
     settings: { optimizer: { enabled: true, runs: 200 }, evmVersion: "paris" },
   },
   networks: {
-    robinhood: {
-      url: process.env.ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com",
-      chainId: 4663,
+    // Kinetiq's Elysium mainnet (Arbitrum Orbit L2 on HyperEVM, gas in HYPE).
+    elysium: {
+      url: process.env.ELYSIUM_RPC_URL || "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
       accounts,
     },
   },
-  // Robinhood Chain's explorer is Blockscout, which needs no API key.
+  // Elysium's explorer is Blockscout, which needs no API key.
   blockscout: {
     enabled: true,
     customChains: [
       {
-        network: "robinhood",
-        chainId: 4663,
+        network: "elysium",
+        chainId: 99901,
         urls: {
-          apiURL: "https://robinhoodchain.blockscout.com/api",
-          browserURL: "https://robinhoodchain.blockscout.com",
+          apiURL: "https://elysium.kinetiq.xyz/explorer/api",
+          browserURL: "https://elysium.kinetiq.xyz/explorer",
         },
       },
     ],

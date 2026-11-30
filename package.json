@@ -11,6 +11,7 @@
     "live-check": "tsx scripts/live-check.ts"
   },
   "dependencies": {
+    "@nktkas/hyperliquid": "^0.33.3",
     "@tanstack/react-query": "^5.107.1",
     "@wagmi/connectors": "^8.2.4",
     "@wagmi/core": "^3.6.9",

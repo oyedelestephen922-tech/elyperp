@@ -1,6 +1,10 @@
-export function fmtPx(v: number | null | undefined, pxDecimals = 2) {
+export function fmtPx(v: number | null | undefined, szDecimals = 2) {
   if (v == null || !Number.isFinite(v)) return "--";
-  return v.toLocaleString("en-US", { minimumFractionDigits: pxDecimals, maximumFractionDigits: pxDecimals });
+  const maxDec = Math.max(0, 6 - szDecimals);
+  // show up to 5 significant figures, capped by the market's decimal limit
+  const sig = v === 0 ? 0 : Math.max(0, 5 - Math.floor(Math.log10(Math.abs(v))) - 1);
+  const dec = Math.min(maxDec, sig);
+  return v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
 export function fmtUsd(v: number | null | undefined, dec = 2) {
@@ -40,19 +44,3 @@ export function fmtDateTime(ms: number) {
 
 export const pnlClass = (v: number | null | undefined) =>
   v == null || v === 0 ? "text-muted" : v > 0 ? "text-long" : "text-short";
-
-export const marketPath = (slug: string) => `/trade/${encodeURIComponent(slug)}`;
-
-/** 24h change as a fraction (-0.0209 for -2.09%); null when there's no data. */
-export function change24(ctx: { changePct24: number; lastPx: number } | null | undefined) {
-  return ctx && ctx.lastPx > 0 && Number.isFinite(ctx.changePct24) ? ctx.changePct24 / 100 : null;
-}
-
-/** Lighter timestamps come in seconds, milliseconds or microseconds depending on the endpoint. */
-export function toMs(t: number | null | undefined) {
-  const v = Number(t);
-  if (!Number.isFinite(v) || v <= 0) return 0;
-  if (v > 1e14) return Math.floor(v / 1000); // microseconds
-  if (v < 1e11) return v * 1000; // seconds
-  return v;
-}

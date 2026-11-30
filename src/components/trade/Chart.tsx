@@ -5,31 +5,35 @@ import {
   type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp,
 } from "lightweight-charts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchCandles, type CandleResolution, type RawCandle } from "@/lib/lighter/api";
-import { lighterWs } from "@/lib/lighter/ws";
-import { logError } from "@/lib/errors";
-import { toMs } from "@/lib/format";
+import { getInfo, getSubs } from "@/lib/hl/clients";
+import { subscriptionScope } from "@/lib/hl/subscribe";
+import { logError } from "@/lib/hl/errors";
 import { Spinner } from "@/components/ui/primitives";
 
-// [label, seconds, Lighter candle resolution]
 const INTERVALS = [
-  ["1m", 60, "1m"], ["5m", 300, "5m"], ["15m", 900, "15m"], ["30m", 1800, "30m"],
-  ["1H", 3600, "1h"], ["4H", 14400, "4h"], ["1D", 86400, "1d"],
-] as const satisfies readonly (readonly [string, number, CandleResolution])[];
-const PAGE = 500; // candles per request
+  ["1m", 60], ["5m", 300], ["15m", 900], ["30m", 1800], ["1h", 3600], ["4h", 14400], ["1d", 86400], ["1w", 604800],
+] as const;
 type Interval = (typeof INTERVALS)[number][0];
+const LABEL: Record<Interval, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W" };
 
 interface Candle { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number }
 export interface ChartLine { price: number; color: string; title: string; dashed?: boolean }
 
+type RawCandle = { t: number; o: string; h: string; l: string; c: string; v: string };
 const toCandle = (c: RawCandle): Candle => ({
-  time: Math.floor(toMs(c.t) / 1000) as UTCTimestamp, open: +c.o, high: +c.h, low: +c.l, close: +c.c, volume: +c.v,
+  time: Math.floor(c.t / 1000) as UTCTimestamp, open: +c.o, high: +c.h, low: +c.l, close: +c.c, volume: +c.v,
 });
-const sortCandles = (d: Candle[]) => {
-  const byTime = new Map<number, Candle>();
-  for (const c of d) if (Number.isFinite(c.open) && Number.isFinite(c.close)) byTime.set(c.time, c);
-  return [...byTime.values()].sort((a, b) => a.time - b.time);
-};
+
+async function fetchCandles(coin: string, interval: Interval, startTime: number, endTime?: number): Promise<RawCandle[]> {
+  const qs = new URLSearchParams({ coin, interval, startTime: String(startTime), ...(endTime ? { endTime: String(endTime) } : {}) });
+  try {
+    const r = await fetch(`/api/candles?${qs}`);
+    if (!r.ok) throw new Error(`candles ${r.status}`);
+    return await r.json();
+  } catch {
+    return getInfo().candleSnapshot({ coin, interval, startTime, ...(endTime ? { endTime } : {}) });
+  }
+}
 
 function sma(data: Candle[], n: number) {
   const out: { time: UTCTimestamp; value: number }[] = [];
@@ -52,7 +56,7 @@ function ema(data: Candle[], n: number) {
   return out;
 }
 
-export function Chart({ marketId, pricePrecision, lines }: { marketId: number; pricePrecision: number; lines: ChartLine[] }) {
+export function Chart({ coin, pricePrecision, lines }: { coin: string; pricePrecision: number; lines: ChartLine[] }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const elRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -128,7 +132,7 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
   }, [showVol]);
   useEffect(refreshIndicators, [refreshIndicators]);
 
-  // Load history + live stream whenever the market or interval changes
+  // Load history + live stream whenever coin/interval changes
   useEffect(() => {
     const chart = chartRef.current;
     const series = candleRef.current;
@@ -143,14 +147,13 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
     vol.setData([]);
     drawingsRef.current.forEach((l) => series.removePriceLine(l));
     drawingsRef.current = [];
-    const [, secs, resolution] = INTERVALS.find((i) => i[0] === interval)!;
+    const secs = INTERVALS.find((i) => i[0] === interval)![1];
     const volData = (d: Candle[]) => d.map((c) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? "#18d98b55" : "#f2495e55" }));
-    const now = () => Date.now();
 
-    fetchCandles(marketId, resolution, now() - secs * 1000 * PAGE, now() + secs * 1000, PAGE)
+    fetchCandles(coin, interval, Date.now() - secs * 1000 * 1500)
       .then((raw) => {
         if (cancelled) return;
-        const d = sortCandles(raw.map(toCandle));
+        const d = raw.map(toCandle);
         dataRef.current = d;
         series.setData(d);
         vol.setData(volData(d));
@@ -161,7 +164,7 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
       })
       .catch((e) => {
         logError("candles", e);
-        if (!cancelled) setError("Couldn't load candles from Lighter.");
+        if (!cancelled) setError("Couldn't load candles from Hyperliquid.");
       })
       .finally(() => !cancelled && setLoading(false));
 
@@ -169,11 +172,11 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
     const onRange = (range: { from: number; to: number } | null) => {
       if (!range || range.from > 10 || loadingOlder.current || exhausted.current || !dataRef.current.length) return;
       loadingOlder.current = true;
-      const oldest = dataRef.current[0].time;
-      fetchCandles(marketId, resolution, (oldest - secs * PAGE) * 1000, oldest * 1000 - 1, PAGE)
+      const oldest = dataRef.current[0].time * 1000;
+      fetchCandles(coin, interval, oldest - secs * 1000 * 1000, oldest - 1)
         .then((raw) => {
           if (cancelled) return;
-          const older = sortCandles(raw.map(toCandle)).filter((c) => c.time < dataRef.current[0].time);
+          const older = raw.map(toCandle).filter((c) => c.time < dataRef.current[0].time);
           if (!older.length) { exhausted.current = true; return; }
           dataRef.current = [...older, ...dataRef.current];
           series.setData(dataRef.current);
@@ -185,37 +188,27 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
     };
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
 
-    // Live candle for the current bucket, built from the trade stream
-    const unsubscribe = lighterWs().subscribe(`trade/${marketId}`, (m) => {
-      if (cancelled || m.type !== "update/trade") return;
-      const trades = (m.trades as { price: string; size: string; timestamp: number }[] | undefined) ?? [];
-      const d = dataRef.current;
-      if (!d.length) return;
-      for (const t of [...trades].sort((a, b) => a.timestamp - b.timestamp)) {
-        const px = Number(t.price);
-        const sz = Number(t.size);
-        if (!(px > 0)) continue;
-        const bucket = (Math.floor(toMs(t.timestamp) / 1000 / secs) * secs) as UTCTimestamp;
+    const scope = subscriptionScope();
+    scope.add(
+      getSubs().candle({ coin, interval }, (c) => {
+        if (cancelled) return;
+        const bar = toCandle(c as RawCandle);
+        const d = dataRef.current;
         const last = d[d.length - 1];
-        if (bucket < last.time) continue;
-        let bar: Candle;
-        if (bucket === last.time) {
-          bar = { ...last, high: Math.max(last.high, px), low: Math.min(last.low, px), close: px, volume: last.volume + sz };
-          d[d.length - 1] = bar;
-        } else {
-          bar = { time: bucket, open: last.close, high: Math.max(last.close, px), low: Math.min(last.close, px), close: px, volume: sz };
-          d.push(bar);
-        }
+        if (last && bar.time < last.time) return;
+        if (last && bar.time === last.time) d[d.length - 1] = bar;
+        else d.push(bar);
         series.update(bar);
         vol.update({ time: bar.time, value: bar.volume, color: bar.close >= bar.open ? "#18d98b55" : "#f2495e55" });
-      }
-    });
+      }),
+      `candle ${coin} ${interval}`,
+    );
     return () => {
       cancelled = true;
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
-      unsubscribe();
+      scope.close();
     };
-  }, [marketId, interval, refreshIndicators]);
+  }, [coin, interval, refreshIndicators]);
 
   // Position / order overlays
   useEffect(() => {
@@ -240,7 +233,7 @@ export function Chart({ marketId, pricePrecision, lines }: { marketId: number; p
         {INTERVALS.map(([iv]) => (
           <button key={iv} onClick={() => setIntervalState(iv)}
             className={clsx("px-2 py-1 rounded", interval === iv ? "text-accent bg-accent/10" : "text-muted hover:text-fg")}>
-            {iv}
+            {LABEL[iv]}
           </button>
         ))}
         <span className="mx-1 h-4 w-px bg-line-2" />

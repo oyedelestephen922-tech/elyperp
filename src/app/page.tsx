@@ -2,28 +2,42 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useMemo } from "react";
-import { CATEGORY_LABEL, type Market, type MarketCategory } from "@/lib/lighter/markets";
-import { change24, fmtCompact, fmtPct, fmtPx, marketPath, pnlClass } from "@/lib/format";
-import { COLLATERAL, robinhood } from "@/lib/config";
+import { CATEGORY_LABEL, type MarketCategory } from "@/lib/hl/classify";
+import { coinToPath, type Market } from "@/lib/hl/markets";
+import { fmtCompact, fmtPct, fmtPx, pnlClass } from "@/lib/format";
+import { elysium } from "@/lib/config";
 import { useMarkets } from "@/store/markets";
 import { Spinner } from "@/components/ui/primitives";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { AnimatedLogo } from "@/components/site/AnimatedLogo";
 
-const FEATURED = ["BTC", "ETH", "NVDA", "TSLA", "XAU", "SPY", "OPENAI", "SOL"];
-const CATS: MarketCategory[] = ["crypto", "stock", "etf", "commodity", "private"];
+// Shown in the hero when listed. HIP-3 markets (stocks, gold, indices) are matched by
+// symbol on whichever builder dex lists them with the most volume.
+const FEATURED = ["BTC", "ETH", "HYPE", "SOL", "NVDA", "TSLA", "GOLD", "SPX"];
+const CATS: MarketCategory[] = ["crypto", "stock", "index", "commodity", "fx"];
+
+const change24 = (m: Market) => (m.ctx && m.ctx.prevDayPx > 0 ? (m.ctx.markPx - m.ctx.prevDayPx) / m.ctx.prevDayPx : null);
 
 export default function Home() {
   const markets = useMarkets((s) => s.markets);
   const loaded = useMarkets((s) => s.loaded);
-  const list = useMemo(() => Object.values(markets), [markets]);
-  const featured = FEATURED.map((s) => markets[s]).filter(Boolean) as Market[];
+  const list = useMemo(() => Object.values(markets).filter((m) => m.status === "active"), [markets]);
+  const featured = useMemo(() => {
+    const out: Market[] = [];
+    for (const sym of FEATURED) {
+      const best = list
+        .filter((m) => m.base.toUpperCase() === sym || (sym === "GOLD" && m.base.toUpperCase() === "XAU"))
+        .sort((a, b) => Number(b.dexIndex === 0) - Number(a.dexIndex === 0) || (b.ctx?.dayNtlVlm ?? 0) - (a.ctx?.dayNtlVlm ?? 0))[0];
+      if (best) out.push(best);
+    }
+    return out;
+  }, [list]);
   const counts = useMemo(() => {
     const c: Partial<Record<MarketCategory, number>> = {};
     for (const m of list) c[m.category] = (c[m.category] ?? 0) + 1;
     return c;
   }, [list]);
-  const volume = list.reduce((a, m) => a + (m.ctx?.amount24 ?? 0), 0);
+  const volume = list.reduce((a, m) => a + (m.ctx?.dayNtlVlm ?? 0), 0);
   const maxLev = list.reduce((a, m) => Math.max(a, m.maxLeverage), 0);
 
   return (
@@ -38,14 +52,14 @@ export default function Home() {
               <span className="ely-wordmark -mt-10 text-5xl font-semibold tracking-tight">Ely<span className="ely-perp">perp</span></span>
             </div>
             <span className="self-start rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[11px] text-accent">
-              Live on {robinhood.name}
+              Trades on Hyperliquid · Built for {elysium.name}
             </span>
             <h1 className="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.02]">
               Trade crypto, stocks<br className="hidden md:block" /> and gold. <span className="text-accent">Any hour.</span>
             </h1>
             <p className="text-base md:text-lg text-muted max-w-xl leading-relaxed">
-              Elyperp is a perpetuals exchange on {robinhood.name}. Go long or short on Bitcoin, Nvidia, Tesla, the S&amp;P 500 and more,
-              around the clock, with your funds held in your own account, never by us.
+              Elyperp is a perpetuals exchange for the {elysium.name} ecosystem, running on Hyperliquid&apos;s order book. Go long or short on
+              Bitcoin, HYPE, Nvidia, gold, the S&amp;P 500 and more, around the clock, with your funds in your own account, never with us.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/trade/BTC" className="rounded-md bg-accent text-black px-5 py-3 text-sm font-semibold hover:bg-[#2ef09d]">Start trading</Link>
@@ -73,15 +87,15 @@ export default function Home() {
             ) : (
               <ul>
                 {featured.map((m) => {
-                  const ch = change24(m.ctx);
+                  const ch = change24(m);
                   return (
-                    <li key={m.symbol} className="border-t border-line first:border-t-0">
-                      <Link href={marketPath(m.slug)} className="flex items-center gap-3 px-4 py-3 hover:bg-panel-2">
+                    <li key={m.coin} className="border-t border-line first:border-t-0">
+                      <Link href={coinToPath(m.coin)} className="flex items-center gap-3 px-4 py-3 hover:bg-panel-2">
                         <span className="w-24 shrink-0">
                           <span className="block font-medium text-sm">{m.base}</span>
-                          <span className="block text-[11px] text-faint truncate">{m.name ?? CATEGORY_LABEL[m.category]}</span>
+                          <span className="block text-[11px] text-faint truncate">{m.dexIndex === 0 ? CATEGORY_LABEL[m.category] : `${CATEGORY_LABEL[m.category]} · ${m.dexFullName || m.dex}`}</span>
                         </span>
-                        <span className="flex-1 text-right num text-sm">{fmtPx(m.ctx?.markPx ?? null, m.pxDecimals)}</span>
+                        <span className="flex-1 text-right num text-sm">{fmtPx(m.ctx?.markPx ?? null, m.szDecimals)}</span>
                         <span className={clsx("w-20 text-right num text-xs", pnlClass(ch))}>{ch == null ? "--" : fmtPct(ch)}</span>
                       </Link>
                     </li>
@@ -97,7 +111,7 @@ export default function Home() {
       {/* categories */}
       <section className="max-w-6xl w-full mx-auto px-4 md:px-8 py-16">
         <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">One account, every market</h2>
-        <p className="text-muted mt-2 max-w-2xl">Deposit {COLLATERAL.symbol} once and use it as margin across everything listed.</p>
+        <p className="text-muted mt-2 max-w-2xl">One Hyperliquid account covers Hyperliquid&apos;s own perps and the HIP-3 markets that builders list on top: stocks, indices, gold, FX.</p>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {CATS.map((c) => (
             <Link key={c} href="/markets" className="panel p-4 hover:border-accent/40 transition-colors flex flex-col gap-1">
@@ -113,11 +127,11 @@ export default function Home() {
       <section className="border-y border-line bg-panel">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-16 grid gap-10 md:grid-cols-3">
           <Feature title="Open all the time" body="Stocks and ETFs trade 24/7 here, including nights and weekends when traditional markets are shut." />
-          <Feature title="Your funds stay yours" body={`Collateral sits in Lighter's contract on ${robinhood.name} under your wallet. Elyperp never holds it and withdrawals only go back to your address.`} />
-          <Feature title="One signature, then trade" body="Sign once to enable trading in your browser. After that, orders go through instantly with no wallet pop-ups." />
-          <Feature title="Real order book" body="Orders match on Lighter's central limit order book, with live depth, trades and hourly funding." />
+          <Feature title="Your funds stay yours" body="Your margin sits in your own Hyperliquid account, owned by your wallet address. Elyperp never holds it and can't withdraw it." />
+          <Feature title="One signature, then trade" body="Approve a trading key once. It can place and cancel orders but can never withdraw, and orders go through with no wallet pop-ups." />
+          <Feature title="Hyperliquid's order book" body="Orders match on Hyperliquid's on-chain order book, with live depth, trades and hourly funding." />
           <Feature title="Proper risk tools" body="Market and limit orders, post-only, reduce-only, take-profit and stop-loss, partial closes, cross or isolated margin." />
-          <Feature title="Zero fees on Standard accounts" body="Lighter charges no trading fees on Standard accounts. You only pay small network fees in ETH to move funds." />
+          <Feature title="Built for Elysium" body={`Connect on ${elysium.name}, where gas is paid in HYPE. Your wallet address is the same on Elysium and Hyperliquid.`} />
         </div>
       </section>
 
@@ -125,9 +139,9 @@ export default function Home() {
       <section className="max-w-6xl w-full mx-auto px-4 md:px-8 py-16">
         <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">Start in three steps</h2>
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
-          <Step n={1} title="Connect a wallet" body={`MetaMask, Rabby or any EVM wallet on ${robinhood.name}. Gas is paid in ETH.`} />
-          <Step n={2} title={`Deposit ${COLLATERAL.symbol}`} body="Your first deposit opens your trading account. It appears within a couple of minutes." />
-          <Step n={3} title="Enable trading" body="Sign one message, pick a market and place your first order." />
+          <Step n={1} title="Connect a wallet" body={`MetaMask, Rabby or any EVM wallet. Elyperp adds ${elysium.name} for you.`} />
+          <Step n={2} title="Fund your account" body="Bring USDC to Hyperliquid from Arbitrum or HyperEVM. HYPE on Elysium can be bridged to HyperEVM first." />
+          <Step n={3} title="Enable trading" body="Approve a trading key with one signature, pick a market and place your first order." />
         </ol>
       </section>
 
@@ -138,8 +152,9 @@ export default function Home() {
           <div className="mt-6 flex flex-col divide-y divide-line">
             <Faq q="What is a perpetual future?" a="A contract that tracks an asset's price with no expiry date. You can go long or short with leverage. A funding payment between longs and shorts each hour keeps the contract close to the real price." />
             <Faq q="Do I own the stock when I trade NVDA or TSLA?" a="No. Stock perps are synthetic contracts that follow the price. You get price exposure, not shares, dividends or voting rights." />
-            <Faq q="Who holds my money?" a={`Your ${COLLATERAL.symbol} sits in Lighter's contract on ${robinhood.name}, linked to your wallet. Elyperp is the interface and never has access to your funds.`} />
-            <Faq q="What does it cost?" a="Lighter charges no trading fees on Standard accounts. You pay or receive hourly funding on open positions and small ETH network fees for deposits." />
+            <Faq q="Who holds my money?" a="Your margin is in your own Hyperliquid account, which belongs to your wallet address. Elyperp is the interface and never has access to your funds." />
+            <Faq q="What does it cost?" a="Hyperliquid's own trading fees apply, plus any fee a HIP-3 market's builder charges. You pay or receive hourly funding on open positions. Elyperp adds no fee." />
+            <Faq q="What is Elysium?" a="Kinetiq's Layer 2 that settles to HyperEVM and uses HYPE for gas. Elyperp connects your wallet on Elysium; trades run on Hyperliquid, where your address is the same account." />
             <Faq q="Can I lose more than I put in?" a="Your loss on a position is limited to the margin backing it, but with leverage that can happen quickly. In cross margin, all your collateral backs your positions. Read the Risk Disclosure before trading." />
           </div>
         </div>
@@ -162,11 +177,11 @@ export default function Home() {
 }
 
 const CAT_HINT: Record<MarketCategory, string> = {
-  crypto: "BTC, ETH, SOL and more",
-  stock: "Nvidia, Tesla, Apple, SpaceX",
-  etf: "S&P 500, Nasdaq-100, T-bills",
-  commodity: "Gold and silver",
-  private: "OpenAI, Anthropic, Shein",
+  crypto: "BTC, ETH, HYPE and more",
+  stock: "Nvidia, Tesla, Apple and more",
+  index: "S&P 500, Nasdaq and others",
+  commodity: "Gold, silver, oil",
+  fx: "Major currency pairs",
   other: "",
 };
 

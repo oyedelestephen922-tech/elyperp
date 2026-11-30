@@ -88,7 +88,7 @@ contract ElyperpIntelRegistry {
     // ---------------------------------------------------------------- write
 
     /**
-     * @param chain       Agent SI chain id, e.g. "robinhood", "solana" (lowercase).
+     * @param chain       Agent SI chain id, e.g. "solana", "elysium" (lowercase).
      * @param token       Token address. EVM addresses lowercase; other chains as written.
      * @param reportHash  Hash of the Agent SI report.
      * @param tier        TIER_* constant.

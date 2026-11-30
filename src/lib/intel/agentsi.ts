@@ -202,7 +202,7 @@ export function looksLikeAddress(raw: string): boolean {
 export const isEvm = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
 
 export const CHAIN_NAMES: Record<string, string> = {
-  robinhood: "Robinhood Chain", solana: "Solana", ethereum: "Ethereum", base: "Base", bnb: "BNB Chain",
+  elysium: "Elysium", robinhood: "Robinhood Chain", solana: "Solana", ethereum: "Ethereum", base: "Base", bnb: "BNB Chain",
   arbitrum: "Arbitrum", optimism: "Optimism", polygon: "Polygon", avalanche: "Avalanche", ton: "TON", tron: "Tron",
   sui: "Sui", aptos: "Aptos", blast: "Blast", sonic: "Sonic", celo: "Celo", cronos: "Cronos", hyperevm: "HyperEVM",
 };

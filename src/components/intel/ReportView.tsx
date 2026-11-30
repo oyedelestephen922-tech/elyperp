@@ -9,6 +9,7 @@ import {
 } from "@/lib/intel/agentsi";
 import type { Change } from "@/lib/intel/history";
 import { reportHash, type OnchainRecord } from "@/lib/intel/registry";
+import { elysium } from "@/lib/config";
 
 export type Freshness = { kind: "fresh" | "cached" | "saved"; at: string };
 
@@ -480,7 +481,7 @@ function Liquidity({ report }: { report: Report }) {
   );
 }
 
-/** The scan as recorded on the Elyperp Intelligence registry on Robinhood Chain. Hidden until the contract is configured. */
+/** The scan as recorded on the Elyperp Intelligence registry on Elysium. Hidden until the contract is configured. */
 function OnchainSection({ report }: { report: Report }) {
   const [data, setData] = useState<OnchainRecord | null>(null);
   const [tries, setTries] = useState(0);
@@ -508,20 +509,20 @@ function OnchainSection({ report }: { report: Report }) {
 
   if (!data?.configured || !data.registry) return null;
   const rec = data.record;
-  const link = `https://robinhoodchain.blockscout.com/address/${data.registry}`;
+  const link = `${elysium.blockExplorers?.default.url ?? "https://elysium.kinetiq.xyz/explorer"}/address/${data.registry}`;
   const matches = !!rec && rec.reportHash.toLowerCase() === reportHash(report).toLowerCase();
 
   return (
-    <Section title="Robinhood Chain record" src="Elyperp Intelligence registry">
+    <Section title={`${elysium.name} record`} src="Elyperp Intelligence registry">
       <div className="text-sm flex flex-col gap-2">
         {!rec ? (
-          <p className="text-muted">{tries < 3 ? "Recording this scan on Robinhood Chain…" : "This token isn't recorded on Robinhood Chain yet."}</p>
+          <p className="text-muted">{tries < 3 ? `Recording this scan on ${elysium.name}…` : `This token isn't recorded on ${elysium.name} yet.`}</p>
         ) : matches ? (
-          <p className="text-long">✓ This exact report is recorded on Robinhood Chain.</p>
+          <p className="text-long">✓ This exact report is recorded on {elysium.name}.</p>
         ) : rec.scannedAt < scannedAt ? (
-          <p className="text-muted">{tries < 3 ? "Recording this scan on Robinhood Chain… The record below is from an earlier scan." : "The on-chain record is from an earlier scan of this token."}</p>
+          <p className="text-muted">{tries < 3 ? `Recording this scan on ${elysium.name}… The record below is from an earlier scan.` : "The on-chain record is from an earlier scan of this token."}</p>
         ) : rec.scannedAt > scannedAt ? (
-          <p className="text-muted">A newer scan of this token is recorded on Robinhood Chain. Refresh the scan to see it.</p>
+          <p className="text-muted">A newer scan of this token is recorded on {elysium.name}. Refresh the scan to see it.</p>
         ) : (
           <p className="text-warn">The on-chain record for this scan time doesn&apos;t match this report.</p>
         )}
@@ -534,7 +535,7 @@ function OnchainSection({ report }: { report: Report }) {
           </dl>
         )}
         {rec && <p className="text-[11px] text-faint num break-all">Report hash {rec.reportHash}</p>}
-        <a href={link} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline w-fit">View the registry contract on Blockscout ↗</a>
+        <a href={link} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline w-fit">View the registry contract on the Elysium explorer ↗</a>
       </div>
     </Section>
   );

@@ -1,12 +1,12 @@
 {
   "name": "elyperp-contracts",
   "version": "1.0.0",
-  "description": "Elyperp Intelligence registry contract (Robinhood Chain)",
+  "description": "Elyperp Intelligence registry contract (Elysium)",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "deploy": "hardhat run scripts/deploy.ts --network robinhood",
-    "verify": "hardhat verify --network robinhood",
+    "deploy": "hardhat run scripts/deploy.ts --network elysium",
+    "verify": "hardhat verify --network elysium",
     "verify:files": "hardhat run scripts/verify-files.ts"
   },
   "license": "ISC",

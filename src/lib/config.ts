@@ -1,49 +1,40 @@
 import { defineChain, type Chain } from "viem";
 
-// Lighter's Robinhood Chain instance. Market data, accounts, orders and
-// collateral all live here. Values checked against lighter-python's endpoint
-// profiles and the live API (Nov 2026).
-export const LIGHTER = {
-  apiUrl: "https://api.rh.lighter.xyz",
-  wsUrl: "wss://api.rh.lighter.xyz/stream",
-  // chain id the signer bakes into every Lighter transaction (not the EVM chain id)
-  signingChainId: 466324,
-  // Lighter's deposit/withdraw contract on Robinhood Chain (proxy)
-  contract: "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d" as const,
-  appUrl: "https://robinhoodchain.lighter.xyz",
-};
+// Hyperliquid (HyperCore) executes every order. Mainnet by default.
+export type HlNetwork = "mainnet" | "testnet";
 
-// Robinhood Chain: Arbitrum Orbit L2 on Ethereum, gas in ETH.
-export const robinhood: Chain = defineChain({
-  id: 4663,
-  name: "Robinhood Chain",
-  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  rpcUrls: { default: { http: [process.env.NEXT_PUBLIC_ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com"] } },
-  blockExplorers: { default: { name: "Blockscout", url: "https://robinhoodchain.blockscout.com" } },
+export const HL_NETWORK: HlNetwork = process.env.NEXT_PUBLIC_HL_NETWORK === "testnet" ? "testnet" : "mainnet";
+
+export const IS_TESTNET = HL_NETWORK === "testnet";
+
+export const HL_API_URL = IS_TESTNET ? "https://api.hyperliquid-testnet.xyz" : "https://api.hyperliquid.xyz";
+
+export const HL_WS_URL = IS_TESTNET ? "wss://api.hyperliquid-testnet.xyz/ws" : "wss://api.hyperliquid.xyz/ws";
+
+export const HL_APP_URL = IS_TESTNET ? "https://app.hyperliquid-testnet.xyz" : "https://app.hyperliquid.xyz";
+
+// Kinetiq's Elysium: Arbitrum Orbit L2 that settles to HyperEVM, gas in HYPE.
+// Mainnet 99901, testnet 99801 (checked against Kinetiq's docs and the live RPC, Nov 2026).
+// viem's built-in `elysiumTestnet` is a different chain (Vulcan Forged, id 1338): don't use it.
+const ELYSIUM_DEFAULTS = IS_TESTNET
+  ? { id: 99801, name: "Elysium Testnet", rpc: "https://testnet-rpc.elysium.kinetiq.xyz", explorer: "https://elysium.kinetiq.xyz/testnet-explorer" }
+  : { id: 99901, name: "Elysium", rpc: "https://rpc.elysium.kinetiq.xyz", explorer: "https://elysium.kinetiq.xyz/explorer" };
+
+const elysiumId = Number(process.env.NEXT_PUBLIC_ELYSIUM_CHAIN_ID || ELYSIUM_DEFAULTS.id);
+const elysiumRpc = process.env.NEXT_PUBLIC_ELYSIUM_RPC_URL || ELYSIUM_DEFAULTS.rpc;
+const elysiumExplorer = process.env.NEXT_PUBLIC_ELYSIUM_EXPLORER_URL || ELYSIUM_DEFAULTS.explorer;
+
+export const elysium: Chain = defineChain({
+  id: elysiumId,
+  name: process.env.NEXT_PUBLIC_ELYSIUM_CHAIN_NAME || ELYSIUM_DEFAULTS.name,
+  testnet: elysiumId === 99801,
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: [elysiumRpc] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: elysiumExplorer } },
+  contracts: {
+    multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" },
+  },
 });
-
-// Lighter's collateral on Robinhood Chain: USDG, Lighter asset id 3.
-export const COLLATERAL = {
-  symbol: "USDG",
-  decimals: 6,
-  address: "0x5fc5360d0400a0fd4f2af552add042d716f1d168" as const,
-  assetId: 3,
-  minWithdraw: 1,
-};
-
-// Optional builder fee. Lighter only lets partner fees apply to accounts on the
-// Plus or Premium tiers, and only after the account approves the integrator.
-// Fee units: 1,000,000 = 100%, so 25 = 0.0025% (0.25 bps).
-const int = (v: string | undefined) => {
-  const n = Number((v ?? "").trim());
-  return Number.isInteger(n) && n > 0 ? n : 0;
-};
-export const INTEGRATOR = {
-  accountIndex: int(process.env.NEXT_PUBLIC_LIGHTER_INTEGRATOR_INDEX),
-  takerFee: int(process.env.NEXT_PUBLIC_LIGHTER_INTEGRATOR_TAKER_FEE),
-  makerFee: int(process.env.NEXT_PUBLIC_LIGHTER_INTEGRATOR_MAKER_FEE),
-};
-export const INTEGRATOR_ENABLED = INTEGRATOR.accountIndex > 0 && (INTEGRATOR.takerFee > 0 || INTEGRATOR.makerFee > 0);
 
 export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "";
 
@@ -58,12 +49,16 @@ export const SOCIAL = {
   telegram: url(process.env.NEXT_PUBLIC_TELEGRAM_URL),
 };
 
-export const LEGAL_UPDATED = "November 13, 2026";
+export const LEGAL_UPDATED = "November 30, 2026";
 
 export const LINKS = {
-  lighterApp: "https://robinhoodchain.lighter.xyz",
-  lighterDocs: "https://docs.lighter.xyz",
-  robinhoodDocs: "https://docs.robinhood.com/chain/",
-  robinhoodBridging: "https://docs.robinhood.com/chain/bridging/",
-  explorer: "https://robinhoodchain.blockscout.com",
+  hyperliquidApp: HL_APP_URL,
+  hyperliquidDeposit: `${HL_APP_URL}/portfolio`,
+  hyperliquidDocs: "https://hyperliquid.gitbook.io/hyperliquid-docs",
+  hyperliquidDocsBridge: "https://hyperliquid.gitbook.io/hyperliquid-docs/onboarding/how-to-start-trading",
+  testnetFaucet: "https://app.hyperliquid-testnet.xyz/drip",
+  elysiumDocs: "https://elysium.kinetiq.xyz/docs",
+  elysiumBridge: "https://elysium.kinetiq.xyz/bridge",
+  elysiumExplorer: elysiumExplorer,
+  circleHyperEvmToCore: "https://developers.circle.com/cctp/transfer-usdc-from-hyperevm-to-hypercore",
 };

@@ -60,7 +60,7 @@ export async function GET(req: Request) {
   }
 
   // Pass the stream through untouched. While it passes, watch for the final report line
-  // so the scan can be recorded on Robinhood Chain after the response has finished.
+  // so the scan can be recorded on Elysium after the response has finished.
   const publish = publishingEnabled();
   let settle: (r: Report | null) => void = () => {};
   const finalReport = new Promise<Report | null>((resolve) => {

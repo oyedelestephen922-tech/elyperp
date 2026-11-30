@@ -1,7 +1,7 @@
 /**
  * Integration test against a real chain (skipped unless REGISTRY_IT=1).
- * Run a Hardhat node with chainId 4663, deploy the registry with publisher = Hardhat account #2, then:
- *   REGISTRY_IT=1 NEXT_PUBLIC_ROBINHOOD_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_INTEL_REGISTRY=0x… \
+ * Run a Hardhat node with chainId 99901 (Elysium), deploy the registry with publisher = Hardhat account #2, then:
+ *   REGISTRY_IT=1 NEXT_PUBLIC_ELYSIUM_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_INTEL_REGISTRY=0x… \
  *   ELYPERP_PUBLISHER_KEY=<account #2 key> npx vitest run tests/registry.it.test.ts
  */
 import { describe, expect, it } from "vitest";

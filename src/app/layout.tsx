@@ -6,8 +6,8 @@ import { Providers } from "@/components/providers/Providers";
 import { TopNav } from "@/components/nav/TopNav";
 
 export const metadata: Metadata = {
-  title: "Elyperp | Perps on Robinhood Chain",
-  description: "Trade crypto, stock and ETF perpetuals on Robinhood Chain.",
+  title: "Elyperp | Perps on Hyperliquid for Elysium",
+  description: "Trade crypto, stock, index and gold perpetuals on Hyperliquid, built for the Elysium ecosystem.",
   twitter: { card: "summary", site: "@elyperp", creator: "@elyperp" },
 };
 

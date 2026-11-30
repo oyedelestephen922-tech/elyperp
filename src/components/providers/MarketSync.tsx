@@ -1,69 +1,75 @@
 "use client";
 import { useEffect } from "react";
-import { fetchDetails } from "@/lib/lighter/api";
-import { buildUniverse, type MarketUniverse, type RawStats } from "@/lib/lighter/markets";
-import { lighterWs } from "@/lib/lighter/ws";
+import { getInfo, getSubs } from "@/lib/hl/clients";
+import { discoverMarkets, parseCtx, type MarketUniverse } from "@/lib/hl/markets";
 import { useMarkets } from "@/store/markets";
-import { logError } from "@/lib/errors";
+import { logError } from "@/lib/hl/errors";
+import { subscriptionScope } from "@/lib/hl/subscribe";
+import { IS_TESTNET } from "@/lib/config";
 
-const CACHE_KEY = "elyperp:universe:lighter";
+async function loadUniverse(): Promise<MarketUniverse> {
+  try {
+    const r = await fetch("/api/markets", { cache: "no-store" });
+    if (!r.ok) throw new Error(`/api/markets ${r.status}`);
+    return (await r.json()) as MarketUniverse;
+  } catch (e) {
+    logError("server discovery failed, falling back to direct", e);
+    return discoverMarkets(getInfo(), { isTestnet: IS_TESTNET });
+  }
+}
 
-// Latest stats per market id, so a market list that loads after the stream's snapshot still gets them.
-const latestStats = new Map<number, RawStats>();
+const CACHE_KEY = `elyperp:universe:${IS_TESTNET ? "testnet" : "mainnet"}`;
 
 export function MarketSync() {
   const setUniverse = useMarkets((s) => s.setUniverse);
   const setError = useMarkets((s) => s.setError);
-  const applyStats = useMarkets((s) => s.applyStats);
+  const applyCtxs = useMarkets((s) => s.applyCtxs);
 
   useEffect(() => {
     let cancelled = false;
-    // show the last list we had straight away (stats get replaced by the live stream)
+    // show the last list we had straight away (prices get replaced by the live stream)
     try {
       const cached = sessionStorage.getItem(CACHE_KEY);
       if (cached) {
         const u = JSON.parse(cached) as MarketUniverse;
-        if (Date.now() - u.fetchedAt < 30 * 60_000 && Array.isArray(u.markets)) setUniverse(u.markets, u.fetchedAt);
+        if (Date.now() - u.fetchedAt < 30 * 60_000) setUniverse(u.markets, u.dexes, u.fetchedAt);
       }
     } catch {
       /* ignore bad cache */
     }
-    // REST refresh picks up new listings and parameter changes
     const refresh = () =>
-      fetchDetails()
-        .then((rows) => {
+      loadUniverse()
+        .then((u) => {
           if (cancelled) return;
-          const u = buildUniverse(rows);
-          setUniverse(u.markets, u.fetchedAt);
-          if (latestStats.size) applyStats([...latestStats.values()]);
+          setUniverse(u.markets, u.dexes, u.fetchedAt);
           try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify(u));
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ markets: u.markets, dexes: u.dexes, fetchedAt: u.fetchedAt }));
           } catch {
             /* storage full or blocked */
           }
         })
         .catch((e) => {
-          logError("market list", e);
+          logError("market discovery", e);
           if (!cancelled) setError(e instanceof Error ? e.message : String(e));
         });
     refresh();
-    const id = setInterval(refresh, 60_000);
+    const id = setInterval(refresh, 5 * 60_000);
     return () => {
       cancelled = true;
       clearInterval(id);
     };
-  }, [setUniverse, setError, applyStats]);
+  }, [setUniverse, setError]);
 
-  // Live prices, funding, volume and open interest for every market.
   useEffect(() => {
-    return lighterWs().subscribe("market_stats/all", (m) => {
-      const stats = m.market_stats as Record<string, RawStats> | undefined;
-      if (!stats || typeof stats !== "object") return;
-      const rows = Object.values(stats).filter((r) => r && typeof r.market_id === "number");
-      for (const r of rows) latestStats.set(r.market_id, r);
-      applyStats(rows);
-    });
-  }, [applyStats]);
+    const scope = subscriptionScope();
+    scope.add(
+      getSubs().allDexsAssetCtxs((ev) => {
+        applyCtxs(ev.ctxs.map(([dex, ctxs]) => [dex, ctxs.map(parseCtx)]));
+      }),
+      "allDexsAssetCtxs",
+    );
+    return scope.close;
+  }, [applyCtxs]);
 
   return null;
 }
