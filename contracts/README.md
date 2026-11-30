@@ -103,7 +103,9 @@ Leaves use OpenZeppelin's StandardMerkleTree with `["uint256","address","uint256
 
 ## Deployed
 
-- **Elysium mainnet:** `0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e?tab=contract)). Owner `0x62d3f49cb80baee5a3a909a424cb986dcc801695`, publisher `0x5D311b4Df0709768285FD5a79506Cd0E4247C08b`.
+- **ElyperpIntelRegistry (Elysium mainnet):** `0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e?tab=contract)). Owner `0x62d3f49cb80baee5a3a909a424cb986dcc801695`, publisher `0x5D311b4Df0709768285FD5a79506Cd0E4247C08b`.
+- **ElyperpTokenLock:** `0xaf74a7e0450de3a6e99ed5eed0ffb3bb2d8c8708`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xaf74a7e0450de3a6e99ed5eed0ffb3bb2d8c8708?tab=contract)). No owner.
+- **ElyperpRewards:** `0xe13b12220a194c95436388b5b2bcb45596c88332`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xe13b12220a194c95436388b5b2bcb45596c88332?tab=contract)). Owner `0x62d3f49cb80baee5a3a909a424cb986dcc801695`.
 
 ## History
 
