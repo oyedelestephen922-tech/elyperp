@@ -73,6 +73,10 @@ Use the Elysium explorer's **Write contract** tab (https://elysium.kinetiq.xyz/e
 - `setPaused(bool)` pauses or resumes publishing.
 - `transferOwnership(address)`, then `acceptOwnership()` from the new owner, moves ownership.
 
+## Deployed
+
+- **Elysium mainnet:** `0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e?tab=contract)). Owner `0x62d3f49cb80baee5a3a909a424cb986dcc801695`, publisher `0x5D311b4Df0709768285FD5a79506Cd0E4247C08b`.
+
 ## History
 
-The first registry was deployed on Robinhood Chain on Nov 17, 2026 (`0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e`) while Elyperp ran there. It recorded no scans and is no longer used; Vercel keeps its address as `OLD_INTEL_REGISTRY_ROBINHOOD` for reference.
+The first registry was deployed on Robinhood Chain on Nov 17, 2026 while Elyperp ran there. It recorded no scans and is no longer used; Vercel keeps it as `OLD_INTEL_REGISTRY_ROBINHOOD`. It has the same address as the Elysium one, because the same deployer created both as its first transaction on each chain.
