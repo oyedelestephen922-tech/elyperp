@@ -73,6 +73,34 @@ Use the Elysium explorer's **Write contract** tab (https://elysium.kinetiq.xyz/e
 - `setPaused(bool)` pauses or resumes publishing.
 - `transferOwnership(address)`, then `acceptOwnership()` from the new owner, moves ownership.
 
+## Launch kit: ElyperpTokenLock and ElyperpRewards
+
+Two contracts for the $EPERP launch. Both work with any ERC-20, so they can be deployed before $EPERP exists.
+
+```bash
+cd contracts
+npm run deploy:launch-kit     # deploys + verifies both on Elysium; needs DEPLOYER_PRIVATE_KEY and OWNER_ADDRESS in .env
+```
+
+About 2.4M gas for both (≈0.0012 HYPE at 0.5 gwei).
+
+### ElyperpTokenLock: public, unstoppable vesting
+
+- `createLock(token, beneficiary, amount, start, cliff, duration, label)`: approve the token first. Nothing unlocks before `start + cliff`; after that it unlocks in a straight line until `start + duration`. A plain time lock is `cliff == duration`.
+- `claim(lockId)`: the beneficiary takes what has unlocked so far. `transferBeneficiary(lockId, newWallet)` moves the lock.
+- **No owner, admin, pause or early withdrawal.** Once locked, no one (including you) can take the tokens out early. Holders can check this on the explorer, which is the point.
+- Reads: `getLock`, `vestedAmount`, `releasable`, `locksOf(beneficiary)`, `locksForToken(token)`, `lockCount`.
+- Example: lock a 90-day team allocation with a 30-day cliff: `start` = now (unix seconds), `cliff` = 2592000, `duration` = 7776000.
+
+### ElyperpRewards: reward rounds paid as claims
+
+1. Make a CSV of `address,amount` (whole tokens), then run `npm run make-round -- rewards.csv round-1`. It writes `rounds/round-1.json` with the Merkle root, the total in base units, and each wallet's proof. Publish that file (e.g. on elyperp.xyz) so wallets can claim.
+2. From the owner wallet, approve the total, then call `createRound(token, merkleRoot, total, deadline, uri)` on the explorer's Write tab. `deadline` is unix seconds and must be at least a day away; `uri` links the published file.
+3. Each wallet calls `claim(roundId, index, account, amount, proof)` (values from the JSON). Anyone may submit a claim, but tokens always go to the listed account, and each entry can be claimed once.
+4. After the deadline, the owner may `reclaim(roundId, to)` whatever wasn't claimed. Before the deadline the owner can't touch a round's tokens.
+
+Leaves use OpenZeppelin's StandardMerkleTree with `["uint256","address","uint256"]`. The owner role uses a two-step transfer (`transferOwnership`, then `acceptOwnership`).
+
 ## Deployed
 
 - **Elysium mainnet:** `0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e`, deployed and verified Nov 30, 2026 ([explorer](https://elysium.kinetiq.xyz/explorer/address/0xe934d2931bcc8abd6c6a235ec7ac5d004e55984e?tab=contract)). Owner `0x62d3f49cb80baee5a3a909a424cb986dcc801695`, publisher `0x5D311b4Df0709768285FD5a79506Cd0E4247C08b`.

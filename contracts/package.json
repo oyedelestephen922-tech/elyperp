@@ -7,12 +7,16 @@
     "test": "hardhat test",
     "deploy": "hardhat run scripts/deploy.ts --network elysium",
     "verify": "hardhat verify --network elysium",
-    "verify:files": "hardhat run scripts/verify-files.ts"
+    "verify:files": "hardhat run scripts/verify-files.ts",
+    "deploy:launch-kit": "hardhat run scripts/deploy-launch-kit.ts --network elysium",
+    "make-round": "ts-node scripts/make-round.ts"
   },
   "license": "ISC",
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^3.0.0",
     "@nomicfoundation/hardhat-verify": "^2.1.4",
+    "@openzeppelin/contracts": "^5.6.1",
+    "@openzeppelin/merkle-tree": "^1.0.8",
     "@types/chai": "^4.3.20",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.6",
