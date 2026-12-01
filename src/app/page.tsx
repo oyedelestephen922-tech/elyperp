@@ -10,6 +10,7 @@ import { useMarkets } from "@/store/markets";
 import { Spinner } from "@/components/ui/primitives";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { AnimatedLogo } from "@/components/site/AnimatedLogo";
+import { TokenCA } from "@/components/site/TokenCA";
 
 // Shown in the hero when listed. HIP-3 markets (stocks, gold, indices) are matched by
 // symbol on whichever builder dex lists them with the most volume.
@@ -107,6 +108,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <TokenCA />
 
       {/* categories */}
       <section className="max-w-6xl w-full mx-auto px-4 md:px-8 py-16">

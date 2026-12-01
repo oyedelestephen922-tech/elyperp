@@ -62,3 +62,12 @@ export const LINKS = {
   elysiumExplorer: elysiumExplorer,
   circleHyperEvmToCore: "https://developers.circle.com/cctp/transfer-usdc-from-hyperevm-to-hypercore",
 };
+
+/** $EPERP, the Elyperp token on Elysium mainnet (launched on Montra, Dec 1, 2026). */
+export const EPERP = {
+  symbol: "EPERP",
+  name: "ElyPerp",
+  address: "0x82abaf47caddf5a7842dce143855a2547761e7c2",
+  chain: "Elysium mainnet",
+  montra: "https://montramarkets.xyz/",
+};
