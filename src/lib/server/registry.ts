@@ -29,6 +29,25 @@ function publisherAccount() {
   return privateKeyToAccount(hex);
 }
 
+/**
+ * Public facts about the publisher for /api/health: its address (never the key), whether the
+ * registry accepts it, and its ETH balance. Lets anyone spot a wrong key in Vercel at a glance.
+ */
+export async function publisherStatus(): Promise<Record<string, unknown>> {
+  const account = publisherAccount();
+  if (!REGISTRY_ADDRESS) return { configured: false, reason: "NEXT_PUBLIC_INTEL_REGISTRY not set" };
+  if (!account) return { configured: false, reason: "PERPINK_PUBLISHER_KEY not set or invalid" };
+  try {
+    const [allowed, bal] = await Promise.all([
+      publicClient.readContract({ address: REGISTRY_ADDRESS, abi: REGISTRY_ABI, functionName: "isPublisher", args: [account.address] }),
+      publicClient.getBalance({ address: account.address }),
+    ]);
+    return { configured: true, address: account.address, approvedOnRegistry: allowed, balanceEth: Number(bal) / 1e18, ok: allowed && bal >= MIN_BALANCE };
+  } catch (e) {
+    return { configured: true, address: account.address, error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+  }
+}
+
 export function publishingEnabled(): boolean {
   return !!REGISTRY_ADDRESS && !!process.env.PERPINK_PUBLISHER_KEY?.trim();
 }

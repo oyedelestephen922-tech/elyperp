@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getInfo } from "@/lib/hl/clients";
 import { HL_API_URL, HL_NETWORK, ink } from "@/lib/config";
+import { publisherStatus } from "@/lib/server/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export async function GET() {
   } catch (e) {
     out.ink = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+  out.registryPublisher = await publisherStatus();
   const ok = (out.hyperliquid as { ok: boolean }).ok;
   return NextResponse.json(out, { status: ok ? 200 : 503 });
 }
