@@ -4,7 +4,7 @@ import { Intelligence } from "@/components/intel/Intelligence";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Intelligence | Elyperp",
+  title: "Intelligence | Perpink",
   description: "Before you trade, know what you're trading. Token contract security and on-chain analysis, powered by Agent SI.",
 };
 

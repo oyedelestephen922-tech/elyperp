@@ -25,7 +25,7 @@ export default function HistoryPage() {
     const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "elyperp-trades.csv";
+    a.download = "perpink-trades.csv";
     a.click();
     URL.revokeObjectURL(a.href);
   };

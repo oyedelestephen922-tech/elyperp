@@ -6,7 +6,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
- * @title Elyperp Token Lock
+ * @title Perpink Token Lock
  * @notice Public, unstoppable token locks with linear vesting.
  *
  *         Anyone can lock any ERC-20 for a beneficiary. Nothing is released before
@@ -14,11 +14,11 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
  *         straight line, and the beneficiary claims whatever has unlocked so far.
  *
  *         There is NO owner, admin, pause or early-withdraw function: once tokens are
- *         locked, no one (not the creator, not Elyperp) can take them out ahead of
+ *         locked, no one (not the creator, not Perpink) can take them out ahead of
  *         schedule. This is what lets holders verify that a team allocation can't be
  *         dumped. Built for $EPERP, usable for any token.
  */
-contract ElyperpTokenLock is ReentrancyGuard {
+contract PerpinkTokenLock is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     /// Upper bound on a lock's length, to catch unit mistakes (seconds vs ms).

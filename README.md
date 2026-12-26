@@ -1,8 +1,8 @@
-# Elyperp
+# Perpink
 
-Perps exchange frontend for the Elysium ecosystem, live at https://www.elyperp.xyz. Orders execute on Hyperliquid (HyperCore) mainnet: crypto perps plus stock, index, commodity and FX perps from HIP-3 builder dexes. Wallets connect on Elysium mainnet (Kinetiq's L2 on HyperEVM, chain 99901, gas in HYPE).
+Perps exchange frontend for the Ink ecosystem, live at https://www.elyperp.xyz (the domain from its Elyperp days). Orders execute on Hyperliquid (HyperCore) mainnet: crypto perps plus stock, index, commodity and FX perps from HIP-3 builder dexes. Wallets connect on Ink mainnet (Kraken's OP Stack L2, chain 57073, gas in ETH).
 
-Also: a landing page, legal pages (terms, privacy, risk), and the Intelligence page (token checks by Agent SI, recorded on an Elysium contract).
+Also: a landing page, legal pages (terms, privacy, risk), and the Intelligence page (token checks by Agent SI, recorded on an Ink contract).
 
 Non-custodial. No backend secrets. Orders are signed in the browser and sent straight to Hyperliquid.
 
@@ -32,15 +32,15 @@ npm run build && npm start
 
 | Var | Default | |
 |---|---|---|
-| `NEXT_PUBLIC_HL_NETWORK` | `mainnet` | `mainnet` or `testnet`. Elysium follows it (99901 or 99801). |
-| `NEXT_PUBLIC_ELYSIUM_CHAIN_ID` / `_CHAIN_NAME` / `_RPC_URL` / `_EXPLORER_URL` | Kinetiq's public values | Override only if needed (e.g. an Alchemy RPC for heavy traffic). Mainnet RPC `https://rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/explorer`. |
+| `NEXT_PUBLIC_HL_NETWORK` | `mainnet` | `mainnet` or `testnet`. Ink follows it (57073 or Ink Sepolia 763373). |
+| `NEXT_PUBLIC_INK_CHAIN_ID` / `_CHAIN_NAME` / `_RPC_URL` / `_EXPLORER_URL` | Ink's public values | Override only if needed (e.g. an Alchemy RPC for heavy traffic). Mainnet RPC `https://rpc-gel.inkonchain.com`, explorer `https://explorer.inkonchain.com`. |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.elyperp.xyz` | The site's address for link previews. Change it when Perpink gets its own domain. |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | empty | WalletConnect is off unless set |
-| `NEXT_PUBLIC_X_URL` / `NEXT_PUBLIC_TELEGRAM_URL` | X: x.com/elyperp | Footer links. Telegram hidden when empty. |
-| `NEXT_PUBLIC_INTEL_REGISTRY` | empty | Address of `ElyperpIntelRegistry` on Elysium. Empty = no on-chain scan record. |
-| `ELYPERP_PUBLISHER_KEY` | empty | **Server only, mark Sensitive.** Registry publisher key. Never prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_X_URL` / `NEXT_PUBLIC_TELEGRAM_URL` | X: x.com/elyperp | Footer links; the link-preview @handle follows the X link. Telegram hidden when empty. |
+| `NEXT_PUBLIC_INTEL_REGISTRY` | empty | Address of `PerpinkIntelRegistry` on Ink. Empty = no on-chain scan record. |
+| `PERPINK_PUBLISHER_KEY` | empty | **Server only, mark Sensitive.** Registry publisher key. Never prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_TOKEN_ADDRESS` / `_SYMBOL` / `_BUY_URL` | empty | Shows a token's contract address on the home page. Hidden when empty. |
 | `TESTNET_PRIVATE_KEY` | | only for `scripts/testnet-trade.ts` |
-
-Note: Elysium here is Kinetiq's L2 on HyperEVM (gas in HYPE). Don't use `elysiumTestnet` from `viem/chains`. That's an older, unrelated chain (id 1338).
 
 ## How it works
 
@@ -53,9 +53,9 @@ Note: Elysium here is Kinetiq's L2 on HyperEVM (gas in HYPE). Don't use `elysium
 
 API routes: `/api/markets` (discovery; serves the last result instantly and refreshes in the background), `/api/candles`, `/api/health`.
 
-## Wallet / Elysium
+## Wallet / Ink
 
-Elysium mainnet: chain 99901, HYPE, RPC `https://rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/explorer` (testnet: 99801, `https://testnet-rpc.elysium.kinetiq.xyz`). The app offers to add or switch to it. Your EVM address is your Hyperliquid account.
+Ink mainnet: chain 57073, ETH, RPC `https://rpc-gel.inkonchain.com`, explorer `https://explorer.inkonchain.com` (testnet Ink Sepolia: 763373, `https://rpc-gel-sepolia.inkonchain.com`). The app offers to add or switch to it. Your EVM address is your Hyperliquid account.
 
 ## Funding the account
 
@@ -63,23 +63,23 @@ Connecting a wallet doesn't move any money. Ways to get USDC onto HyperCore:
 
 - Arbitrum USDC through the Hyperliquid bridge (min 5 USDC)
 - HyperEVM USDC through Circle's `CoreDepositWallet.deposit(amount, 0)`
-- Elysium → HyperEVM through Kinetiq's bridge (https://elysium.kinetiq.xyz/bridge), then the route above
+- From Ink: bridge USDC from Ink to Arbitrum first, then the Arbitrum route
 
-Kinetiq's ElysiumCoreWriter (contracts on Elysium placing orders on HyperCore) ships in an ArbOS upgrade about four weeks after Elysium mainnet (Nov 9, 2026). Elyperp doesn't need it: users trade on their own Hyperliquid account directly.
+Hyperliquid takes no deposits from Ink directly; users trade on their own Hyperliquid account.
 
 The setup dialog also handles moving spot USDC to perps, approving the trading key, and turning on HIP-3 dex abstraction.
 
 ## Intelligence (`/intelligence`)
 
-Token checks powered by [Agent SI](https://agentsi.site) (built by PANTHER), recorded on Elysium. Users never connect a wallet or sign anything for it.
+Token checks powered by [Agent SI](https://agentsi.site) (built by PANTHER), recorded on Ink. Users never connect a wallet or sign anything for it.
 
-- **Server proxy.** Agent SI refuses calls from other sites' pages, so the browser only talks to Elyperp's own routes, which call Agent SI from the server: `/api/intel/detect`, `/api/intel/scan` (streams Agent SI's NDJSON steps straight through, 100 s timeout), `/api/intel/report`, `/api/intel/rank`, `/api/intel/live`. Code: `src/lib/server/agentsi.ts`.
-- **Limits and caching.** Per-IP limits (6 scans a minute, 2 forced rescans; per server instance) and short in-memory caches for detect, report, rank and live. Scans are never cached by Elyperp; Agent SI may return its own recent result, which the page labels "Agent SI cached result".
+- **Server proxy.** Agent SI refuses calls from other sites' pages, so the browser only talks to Perpink's own routes, which call Agent SI from the server: `/api/intel/detect`, `/api/intel/scan` (streams Agent SI's NDJSON steps straight through, 100 s timeout), `/api/intel/report`, `/api/intel/rank`, `/api/intel/live`. Code: `src/lib/server/agentsi.ts`.
+- **Limits and caching.** Per-IP limits (6 scans a minute, 2 forced rescans; per server instance) and short in-memory caches for detect, report, rank and live. Scans are never cached by Perpink; Agent SI may return its own recent result, which the page labels "Agent SI cached result".
 - **Chain detection.** 0x addresses go through Agent SI's detect first; if several chains match, the user picks one. Other formats (Solana and the rest) go straight to the scan, which detects the chain itself.
-- **What's shown.** Agent SI's own SI Score, tier, confidence and deductions (no Elyperp score), every finding with its evidence and source, a controls table (owner, proxy, mint, pause, blacklist, limits, taxes, authorities), holders, liquidity and Agent SI's scan history. Each value shows where it was read and when. Missing data is shown as missing, never as a pass.
-- **History.** Scans are saved in the browser (`elyperp:intel:history:v1`, 40 entries). Opening a token again compares it with the previous real scan: score, liquidity, owner, controls, top-10 holders and findings.
+- **What's shown.** Agent SI's own SI Score, tier, confidence and deductions (no Perpink score), every finding with its evidence and source, a controls table (owner, proxy, mint, pause, blacklist, limits, taxes, authorities), holders, liquidity and Agent SI's scan history. Each value shows where it was read and when. Missing data is shown as missing, never as a pass.
+- **History.** Scans are saved in the browser (`elyperp:intel:history:v1`, 40 entries; browser storage keys keep the old `elyperp:` prefix so saved trading keys and history survive the rename). Opening a token again compares it with the previous real scan: score, liquidity, owner, controls, top-10 holders and findings.
 - **Links.** `/intelligence?address=…&chain=…` opens the latest saved Agent SI report (labelled "Saved report"); "Open full Agent SI report" goes to `agentsi.site/scan/<chain>/<address>`.
-- **On-chain record.** Each finished scan is recorded on the `ElyperpIntelRegistry` contract on Elysium (report hash, tier, scan time) by the server's publisher key, after the response is sent. The report page shows the record and whether it matches. Off until `NEXT_PUBLIC_INTEL_REGISTRY` and `ELYPERP_PUBLISHER_KEY` are set; deploy and verify steps are in [`contracts/README.md`](contracts/README.md).
+- **On-chain record.** Each finished scan is recorded on the `PerpinkIntelRegistry` contract on Ink (report hash, tier, scan time) by the server's publisher key, after the response is sent. The report page shows the record and whether it matches. Off until `NEXT_PUBLIC_INTEL_REGISTRY` and `PERPINK_PUBLISHER_KEY` are set; deploy and verify steps are in [`contracts/README.md`](contracts/README.md).
 
 ## Testing
 
@@ -102,4 +102,4 @@ The repo is connected to the Vercel project, so pushing to `main` deploys produc
 
 ## History
 
-Nov 8: Hyperliquid + Elysium testnet. Nov 11-29: moved to Robinhood Chain (Orderly, then Lighter). Nov 30: back to Hyperliquid, now on Elysium mainnet, keeping the landing, legal and Intelligence work.
+Nov 8: Hyperliquid + Elysium testnet. Nov 11-29: moved to Robinhood Chain (Orderly, then Lighter). Nov 30: back to Hyperliquid, now on Elysium mainnet, keeping the landing, legal and Intelligence work. Dec 26: renamed Perpink and moved from Elysium to Ink mainnet, with new contracts and new wallets.

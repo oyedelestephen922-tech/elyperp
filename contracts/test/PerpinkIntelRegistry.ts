@@ -8,14 +8,14 @@ const T = "0xffe4cc7ee5dfd6734631dfc65c0feef40428d33e";
 
 async function deploy() {
   const [owner, publisher, stranger] = await hre.viem.getWalletClients();
-  const reg = await hre.viem.deployContract("ElyperpIntelRegistry", [owner.account.address, publisher.account.address]);
-  const asPub = await hre.viem.getContractAt("ElyperpIntelRegistry", reg.address, { client: { wallet: publisher } });
-  const asStranger = await hre.viem.getContractAt("ElyperpIntelRegistry", reg.address, { client: { wallet: stranger } });
+  const reg = await hre.viem.deployContract("PerpinkIntelRegistry", [owner.account.address, publisher.account.address]);
+  const asPub = await hre.viem.getContractAt("PerpinkIntelRegistry", reg.address, { client: { wallet: publisher } });
+  const asStranger = await hre.viem.getContractAt("PerpinkIntelRegistry", reg.address, { client: { wallet: stranger } });
   const now = BigInt((await (await hre.viem.getPublicClient()).getBlock()).timestamp);
   return { reg, asPub, asStranger, owner, publisher, stranger, now };
 }
 
-describe("ElyperpIntelRegistry", () => {
+describe("PerpinkIntelRegistry", () => {
   it("sets owner and initial publisher", async () => {
     const { reg, owner, publisher } = await deploy();
     expect(await reg.read.owner()).to.equal(getAddress(owner.account.address));

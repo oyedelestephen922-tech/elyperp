@@ -2,19 +2,19 @@
 pragma solidity 0.8.24;
 
 /**
- * @title Elyperp Intelligence Registry
- * @notice Public, append-only record of the token scans shown on Elyperp Intelligence
- *         (https://www.elyperp.xyz/intelligence). For each token it keeps the latest
+ * @title Perpink Intelligence Registry
+ * @notice Public, append-only record of the token scans shown on Perpink Intelligence
+ *         (the Intelligence page of the Perpink site). For each token it keeps the latest
  *         scan: a hash of the Agent SI report, its risk tier and when the data was read.
  *         Every scan ever published is also emitted as a ScanPublished event.
  *
  *         The full report is not stored here. Anyone can fetch it from Agent SI and check
- *         it against `reportHash` (see `docs` in the Elyperp repo for the hash recipe).
+ *         it against `reportHash` (see `docs` in the Perpink repo for the hash recipe).
  *
  *         This contract holds no funds and has no token. Only addresses the owner approves
  *         as publishers can write, and a newer scan can never be replaced by an older one.
  */
-contract ElyperpIntelRegistry {
+contract PerpinkIntelRegistry {
     /// Risk tiers, lowest to highest. 0 means the scan had no tier.
     uint8 public constant TIER_UNKNOWN = 0;
     uint8 public constant TIER_HAZARD = 1;
@@ -88,7 +88,7 @@ contract ElyperpIntelRegistry {
     // ---------------------------------------------------------------- write
 
     /**
-     * @param chain       Agent SI chain id, e.g. "solana", "elysium" (lowercase).
+     * @param chain       Agent SI chain id, e.g. "solana", "ink" (lowercase).
      * @param token       Token address. EVM addresses lowercase; other chains as written.
      * @param reportHash  Hash of the Agent SI report.
      * @param tier        TIER_* constant.

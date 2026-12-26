@@ -13,28 +13,31 @@ export const HL_WS_URL = IS_TESTNET ? "wss://api.hyperliquid-testnet.xyz/ws" : "
 
 export const HL_APP_URL = IS_TESTNET ? "https://app.hyperliquid-testnet.xyz" : "https://app.hyperliquid.xyz";
 
-// Kinetiq's Elysium: Arbitrum Orbit L2 that settles to HyperEVM, gas in HYPE.
-// Mainnet 99901, testnet 99801 (checked against Kinetiq's docs and the live RPC, Nov 2026).
-// viem's built-in `elysiumTestnet` is a different chain (Vulcan Forged, id 1338): don't use it.
-const ELYSIUM_DEFAULTS = IS_TESTNET
-  ? { id: 99801, name: "Elysium Testnet", rpc: "https://testnet-rpc.elysium.kinetiq.xyz", explorer: "https://elysium.kinetiq.xyz/testnet-explorer" }
-  : { id: 99901, name: "Elysium", rpc: "https://rpc.elysium.kinetiq.xyz", explorer: "https://elysium.kinetiq.xyz/explorer" };
+// Ink: Kraken's OP Stack L2, gas paid in ETH. Mainnet 57073, testnet Ink Sepolia 763373
+// (checked against Ink's network details and viem's built-in definitions, Dec 2026).
+// Perpink connects wallets on Ink; orders still execute on Hyperliquid, where the same address is the account.
+const INK_DEFAULTS = IS_TESTNET
+  ? { id: 763373, name: "Ink Sepolia", rpc: "https://rpc-gel-sepolia.inkonchain.com", explorer: "https://explorer-sepolia.inkonchain.com" }
+  : { id: 57073, name: "Ink", rpc: "https://rpc-gel.inkonchain.com", explorer: "https://explorer.inkonchain.com" };
 
-const elysiumId = Number(process.env.NEXT_PUBLIC_ELYSIUM_CHAIN_ID || ELYSIUM_DEFAULTS.id);
-const elysiumRpc = process.env.NEXT_PUBLIC_ELYSIUM_RPC_URL || ELYSIUM_DEFAULTS.rpc;
-const elysiumExplorer = process.env.NEXT_PUBLIC_ELYSIUM_EXPLORER_URL || ELYSIUM_DEFAULTS.explorer;
+const inkId = Number(process.env.NEXT_PUBLIC_INK_CHAIN_ID || INK_DEFAULTS.id);
+const inkRpc = process.env.NEXT_PUBLIC_INK_RPC_URL || INK_DEFAULTS.rpc;
+const inkExplorer = process.env.NEXT_PUBLIC_INK_EXPLORER_URL || INK_DEFAULTS.explorer;
 
-export const elysium: Chain = defineChain({
-  id: elysiumId,
-  name: process.env.NEXT_PUBLIC_ELYSIUM_CHAIN_NAME || ELYSIUM_DEFAULTS.name,
-  testnet: elysiumId === 99801,
-  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-  rpcUrls: { default: { http: [elysiumRpc] } },
-  blockExplorers: { default: { name: "Elysium Explorer", url: elysiumExplorer } },
+export const ink: Chain = defineChain({
+  id: inkId,
+  name: process.env.NEXT_PUBLIC_INK_CHAIN_NAME || INK_DEFAULTS.name,
+  testnet: inkId === 763373,
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: [inkRpc] } },
+  blockExplorers: { default: { name: "Ink Explorer", url: inkExplorer } },
   contracts: {
     multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" },
   },
 });
+
+/** The brand name, in one place. */
+export const BRAND = "Perpink";
 
 export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "";
 
@@ -49,7 +52,7 @@ export const SOCIAL = {
   telegram: url(process.env.NEXT_PUBLIC_TELEGRAM_URL),
 };
 
-export const LEGAL_UPDATED = "November 30, 2026";
+export const LEGAL_UPDATED = "December 26, 2026";
 
 export const LINKS = {
   hyperliquidApp: HL_APP_URL,
@@ -57,17 +60,22 @@ export const LINKS = {
   hyperliquidDocs: "https://hyperliquid.gitbook.io/hyperliquid-docs",
   hyperliquidDocsBridge: "https://hyperliquid.gitbook.io/hyperliquid-docs/onboarding/how-to-start-trading",
   testnetFaucet: "https://app.hyperliquid-testnet.xyz/drip",
-  elysiumDocs: "https://elysium.kinetiq.xyz/docs",
-  elysiumBridge: "https://elysium.kinetiq.xyz/bridge",
-  elysiumExplorer: elysiumExplorer,
+  inkDocs: "https://docs.inkonchain.com",
+  inkBridge: "https://inkonchain.com/bridge",
+  inkExplorer: inkExplorer,
   circleHyperEvmToCore: "https://developers.circle.com/cctp/transfer-usdc-from-hyperevm-to-hypercore",
 };
 
-/** $EPERP, the Elyperp token on Elysium mainnet (launched on Montra, Dec 1, 2026). */
-export const EPERP = {
-  symbol: "EPERP",
-  name: "ElyPerp",
-  address: "0x82abaf47caddf5a7842dce143855a2547761e7c2",
-  chain: "Elysium mainnet",
-  montra: "https://montramarkets.xyz/",
-};
+/**
+ * The project token shown on the home page. Empty until a Perpink token exists on Ink:
+ * set NEXT_PUBLIC_TOKEN_ADDRESS (and optionally NEXT_PUBLIC_TOKEN_SYMBOL / NEXT_PUBLIC_TOKEN_BUY_URL) to show it.
+ */
+const tokenAddr = process.env.NEXT_PUBLIC_TOKEN_ADDRESS?.trim() || "";
+export const TOKEN = /^0x[0-9a-fA-F]{40}$/.test(tokenAddr)
+  ? {
+      symbol: process.env.NEXT_PUBLIC_TOKEN_SYMBOL?.trim() || "PERPINK",
+      address: tokenAddr,
+      chain: `${INK_DEFAULTS.name}${IS_TESTNET ? "" : " mainnet"}`,
+      buyUrl: url(process.env.NEXT_PUBLIC_TOKEN_BUY_URL),
+    }
+  : null;

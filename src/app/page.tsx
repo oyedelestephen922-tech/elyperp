@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { CATEGORY_LABEL, type MarketCategory } from "@/lib/hl/classify";
 import { coinToPath, type Market } from "@/lib/hl/markets";
 import { fmtCompact, fmtPct, fmtPx, pnlClass } from "@/lib/format";
-import { elysium } from "@/lib/config";
+import { ink } from "@/lib/config";
 import { useMarkets } from "@/store/markets";
 import { Spinner } from "@/components/ui/primitives";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -50,16 +50,16 @@ export default function Home() {
           <div className="flex flex-col gap-6">
             <div className="lg:hidden flex flex-col items-center -mt-6 -mb-2">
               <AnimatedLogo size={120} />
-              <span className="ely-wordmark -mt-10 text-5xl font-semibold tracking-tight">Ely<span className="ely-perp">perp</span></span>
+              <span className="ely-wordmark -mt-10 text-5xl font-semibold tracking-tight">Perp<span className="ely-perp">ink</span></span>
             </div>
             <span className="self-start rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[11px] text-accent">
-              Trades on Hyperliquid · Built for {elysium.name}
+              Trades on Hyperliquid · Built for {ink.name}
             </span>
             <h1 className="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.02]">
               Trade crypto, stocks<br className="hidden md:block" /> and gold. <span className="text-accent">Any hour.</span>
             </h1>
             <p className="text-base md:text-lg text-muted max-w-xl leading-relaxed">
-              Elyperp is a perpetuals exchange for the {elysium.name} ecosystem, running on Hyperliquid&apos;s order book. Go long or short on
+              Perpink is a perpetuals exchange for the {ink.name} ecosystem, running on Hyperliquid&apos;s order book. Go long or short on
               Bitcoin, HYPE, Nvidia, gold, the S&amp;P 500 and more, around the clock, with your funds in your own account, never with us.
             </p>
             <div className="flex flex-wrap gap-3">
@@ -76,7 +76,7 @@ export default function Home() {
           <div className="flex flex-col items-center gap-2 lg:-mt-10">
           <div className="hidden lg:flex flex-col items-center">
             <AnimatedLogo size={150} />
-            <span className="ely-wordmark -mt-12 text-5xl md:text-6xl font-semibold tracking-tight">Ely<span className="ely-perp">perp</span></span>
+            <span className="ely-wordmark -mt-12 text-5xl md:text-6xl font-semibold tracking-tight">Perp<span className="ely-perp">ink</span></span>
           </div>
           <div className="panel overflow-hidden w-full lg:mt-6">
             <div className="flex items-center justify-between px-4 py-3 border-b border-line text-xs">
@@ -130,11 +130,11 @@ export default function Home() {
       <section className="border-y border-line bg-panel">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-16 grid gap-10 md:grid-cols-3">
           <Feature title="Open all the time" body="Stocks and ETFs trade 24/7 here, including nights and weekends when traditional markets are shut." />
-          <Feature title="Your funds stay yours" body="Your margin sits in your own Hyperliquid account, owned by your wallet address. Elyperp never holds it and can't withdraw it." />
+          <Feature title="Your funds stay yours" body="Your margin sits in your own Hyperliquid account, owned by your wallet address. Perpink never holds it and can't withdraw it." />
           <Feature title="One signature, then trade" body="Approve a trading key once. It can place and cancel orders but can never withdraw, and orders go through with no wallet pop-ups." />
           <Feature title="Hyperliquid's order book" body="Orders match on Hyperliquid's on-chain order book, with live depth, trades and hourly funding." />
           <Feature title="Proper risk tools" body="Market and limit orders, post-only, reduce-only, take-profit and stop-loss, partial closes, cross or isolated margin." />
-          <Feature title="Built for Elysium" body={`Connect on ${elysium.name}, where gas is paid in HYPE. Your wallet address is the same on Elysium and Hyperliquid.`} />
+          <Feature title="Built for Ink" body={`Connect on ${ink.name}, where gas is paid in ETH. Your wallet address is the same on Ink and Hyperliquid.`} />
         </div>
       </section>
 
@@ -142,8 +142,8 @@ export default function Home() {
       <section className="max-w-6xl w-full mx-auto px-4 md:px-8 py-16">
         <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">Start in three steps</h2>
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
-          <Step n={1} title="Connect a wallet" body={`MetaMask, Rabby or any EVM wallet. Elyperp adds ${elysium.name} for you.`} />
-          <Step n={2} title="Fund your account" body="Bring USDC to Hyperliquid from Arbitrum or HyperEVM. HYPE on Elysium can be bridged to HyperEVM first." />
+          <Step n={1} title="Connect a wallet" body={`MetaMask, Rabby or any EVM wallet. Perpink adds ${ink.name} for you.`} />
+          <Step n={2} title="Fund your account" body="Bring USDC to Hyperliquid from Arbitrum or HyperEVM. Funds on Ink can be bridged to Arbitrum first." />
           <Step n={3} title="Enable trading" body="Approve a trading key with one signature, pick a market and place your first order." />
         </ol>
       </section>
@@ -155,9 +155,9 @@ export default function Home() {
           <div className="mt-6 flex flex-col divide-y divide-line">
             <Faq q="What is a perpetual future?" a="A contract that tracks an asset's price with no expiry date. You can go long or short with leverage. A funding payment between longs and shorts each hour keeps the contract close to the real price." />
             <Faq q="Do I own the stock when I trade NVDA or TSLA?" a="No. Stock perps are synthetic contracts that follow the price. You get price exposure, not shares, dividends or voting rights." />
-            <Faq q="Who holds my money?" a="Your margin is in your own Hyperliquid account, which belongs to your wallet address. Elyperp is the interface and never has access to your funds." />
-            <Faq q="What does it cost?" a="Hyperliquid's own trading fees apply, plus any fee a HIP-3 market's builder charges. You pay or receive hourly funding on open positions. Elyperp adds no fee." />
-            <Faq q="What is Elysium?" a="Kinetiq's Layer 2 that settles to HyperEVM and uses HYPE for gas. Elyperp connects your wallet on Elysium; trades run on Hyperliquid, where your address is the same account." />
+            <Faq q="Who holds my money?" a="Your margin is in your own Hyperliquid account, which belongs to your wallet address. Perpink is the interface and never has access to your funds." />
+            <Faq q="What does it cost?" a="Hyperliquid's own trading fees apply, plus any fee a HIP-3 market's builder charges. You pay or receive hourly funding on open positions. Perpink adds no fee." />
+            <Faq q="What is Ink?" a="Kraken's Layer 2 on Ethereum, built on the OP Stack, with ETH for gas. Perpink connects your wallet on Ink; trades run on Hyperliquid, where your address is the same account." />
             <Faq q="Can I lose more than I put in?" a="Your loss on a position is limited to the margin backing it, but with leverage that can happen quickly. In cross margin, all your collateral backs your positions. Read the Risk Disclosure before trading." />
           </div>
         </div>

@@ -1,13 +1,13 @@
 /**
  * Server-side client for Agent SI's public API (https://agentsi.site/docs).
  * Agent SI refuses calls made from other websites' pages and throttles per IP,
- * so every request goes through Elyperp's server, with our own per-visitor limits
+ * so every request goes through Perpink's server, with our own per-visitor limits
  * and short caches so many visitors don't multiply into many upstream calls.
  */
 
 // AGENTSI_BASE_URL is for local testing against a stand-in server only.
 export const AGENTSI_BASE = process.env.AGENTSI_BASE_URL || "https://agentsi.site";
-const UA = "Elyperp/1.0 (+https://www.elyperp.xyz/intelligence)";
+const UA = "Perpink/1.0 (+https://www.elyperp.xyz/intelligence)";
 
 export class UpstreamError extends Error {
   status: number;

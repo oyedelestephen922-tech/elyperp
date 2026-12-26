@@ -12,7 +12,7 @@ export function Logo({ className }: { className?: string }) {
         <path d="M16.5 10.2 19 12l-2.5 1.8" stroke="#18d98b" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="font-semibold tracking-tight text-[15px]">
-        Ely<span className="text-accent">perp</span>
+        Perp<span className="text-accent">ink</span>
       </span>
     </span>
   );

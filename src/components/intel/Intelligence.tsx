@@ -187,10 +187,10 @@ export function Intelligence() {
   const share = async () => {
     if (!shown) return;
     const url = `${window.location.origin}/intelligence?address=${encodeURIComponent(shown.report.address)}&chain=${encodeURIComponent(shown.report.chain)}`;
-    const text = `${clipText(shown.report.token?.symbol, 14) || shortAddr(shown.report.address)} on ${chainName(shown.report.chain)}: SI Score ${shown.report.score?.points ?? "?"} ${shown.report.score?.label ?? ""} (Agent SI via Elyperp)`;
+    const text = `${clipText(shown.report.token?.symbol, 14) || shortAddr(shown.report.address)} on ${chainName(shown.report.chain)}: SI Score ${shown.report.score?.points ?? "?"} ${shown.report.score?.label ?? ""} (Agent SI via Perpink)`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Elyperp Intelligence", text, url });
+        await navigator.share({ title: "Perpink Intelligence", text, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -209,7 +209,7 @@ export function Intelligence() {
       <section className="relative border-b border-line overflow-hidden">
         <div className="absolute inset-0 pointer-events-none opacity-60 [background:radial-gradient(60%_80%_at_50%_0%,rgba(24,217,139,0.12),transparent_70%)]" />
         <div className="relative max-w-4xl mx-auto px-4 md:px-8 pt-12 pb-10 flex flex-col items-center text-center gap-3">
-          <span className="text-[11px] tracking-[0.3em] text-accent">ELYPERP INTELLIGENCE</span>
+          <span className="text-[11px] tracking-[0.3em] text-accent">PERPINK INTELLIGENCE</span>
           <h1 className="text-3xl md:text-5xl font-semibold tracking-tight">Before you trade, know what you&apos;re trading.</h1>
           <p className="text-sm text-muted">
             Powered by <a href="https://agentsi.site" target="_blank" rel="noreferrer" className="text-fg hover:text-accent">Agent SI</a>.
@@ -234,7 +234,7 @@ export function Intelligence() {
               {busy ? <Spinner /> : "ANALYZE CONTRACT"}
             </Button>
           </form>
-          <p className="text-[11px] text-faint">No wallet needed. Elyperp never asks for keys or signatures to scan a token.</p>
+          <p className="text-[11px] text-faint">No wallet needed. Perpink never asks for keys or signatures to scan a token.</p>
         </div>
       </section>
 

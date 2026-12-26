@@ -27,7 +27,7 @@ export function TopNav() {
         </div>
       )}
       <div className="flex items-center h-12 px-3 gap-4">
-        <Link href="/" aria-label="Elyperp home"><Logo /></Link>
+        <Link href="/" aria-label="Perpink home"><Logo /></Link>
         <nav className="hidden md:flex items-center gap-1">
           {LINKS.map((l) => (
             <Link

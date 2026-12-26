@@ -41,5 +41,5 @@ export function extractMessage(e: unknown): string {
 }
 
 export function logError(context: string, e: unknown) {
-  console.error(`[elyperp] ${context}:`, e);
+  console.error(`[perpink] ${context}:`, e);
 }

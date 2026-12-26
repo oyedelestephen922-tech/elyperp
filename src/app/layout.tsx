@@ -4,26 +4,29 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Providers } from "@/components/providers/Providers";
 import { TopNav } from "@/components/nav/TopNav";
+import { SOCIAL } from "@/lib/config";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.elyperp.xyz";
-const TITLE = "Elyperp | Perps on Hyperliquid for Elysium";
-const DESCRIPTION = "Trade crypto, stock, index and gold perpetuals on Hyperliquid, built for the Elysium ecosystem.";
+const TITLE = "Perpink | Perps on Hyperliquid for Ink";
+const DESCRIPTION = "Trade crypto, stock, index and gold perpetuals on Hyperliquid, built for the Ink ecosystem.";
+// The X handle follows the footer's X link (NEXT_PUBLIC_X_URL), e.g. https://x.com/perpink → @perpink.
+const X_HANDLE = `@${SOCIAL.x.replace(/\/+$/, "").split("/").pop()}`;
 
 const CARD = {
-  url: "/og/elyperp-card.png",
+  url: "/og/perpink-card.png",
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Elyperp: perps for the Elysium ecosystem, on Hyperliquid's order book",
+  alt: "Perpink: perps for the Ink ecosystem, on Hyperliquid's order book",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
-  openGraph: { type: "website", url: "/", siteName: "Elyperp", title: TITLE, description: DESCRIPTION, images: [CARD] },
+  openGraph: { type: "website", url: "/", siteName: "Perpink", title: TITLE, description: DESCRIPTION, images: [CARD] },
   // A plain static file: X caches card images by URL, so to change the picture save it under a new file name.
-  twitter: { card: "summary_large_image", site: "@elyperp", creator: "@elyperp", title: TITLE, description: DESCRIPTION, images: [CARD] },
+  twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE, title: TITLE, description: DESCRIPTION, images: [CARD] },
 };
 
 export const viewport: Viewport = { themeColor: "#050706", width: "device-width", initialScale: 1 };

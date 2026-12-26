@@ -1,7 +1,7 @@
 /**
- * Build an ElyperpRewards round from a CSV of "address,amount" lines (amount in whole tokens,
+ * Build an PerpinkRewards round from a CSV of "address,amount" lines (amount in whole tokens,
  * decimals allowed). Writes rounds/<name>.json with the Merkle root, the total in base units and
- * every entry's proof, ready to publish (e.g. on elyperp.xyz) and to use in createRound.
+ * every entry's proof, ready to publish (e.g. on the Perpink site) and to use in createRound.
  *
  *   npm run make-round -- rewards.csv round-1 [decimals=18]
  */

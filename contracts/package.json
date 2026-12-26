@@ -1,15 +1,16 @@
 {
-  "name": "elyperp-contracts",
+  "name": "perpink-contracts",
   "version": "1.0.0",
-  "description": "Elyperp Intelligence registry contract (Elysium)",
+  "description": "Perpink contracts on Ink: Intelligence registry, token lock, rewards",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "deploy": "hardhat run scripts/deploy.ts --network elysium",
-    "verify": "hardhat verify --network elysium",
+    "deploy": "hardhat run scripts/deploy.ts --network ink",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network inkSepolia",
+    "verify": "hardhat verify-perpink --network ink",
     "verify:files": "hardhat run scripts/verify-files.ts",
-    "deploy:launch-kit": "hardhat run scripts/deploy-launch-kit.ts --network elysium",
-    "make-round": "ts-node scripts/make-round.ts"
+    "make-round": "ts-node scripts/make-round.ts",
+    "verify:sepolia": "hardhat verify-perpink --network inkSepolia"
   },
   "license": "ISC",
   "devDependencies": {

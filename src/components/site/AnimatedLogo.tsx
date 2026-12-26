@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef } from "react";
 
 /**
- * Large Elyperp "E" mark shaped like a thick coin.
+ * Large Perpink mark shaped like a thick coin.
  * Each cycle it faces the viewer for a moment (so the E reads clearly), then makes one fast
  * full turn and throws sparks off its edges. Both faces show a correctly-oriented E, and the
  * coin has real thickness, so it never disappears or reads mirrored mid-turn.
@@ -176,7 +176,7 @@ export function AnimatedLogo({ size = 168 }: { size?: number }) {
   }, [box, size, depth]);
 
   return (
-    <div className="relative grid place-items-center" style={{ width: box, height: box }} aria-label="Elyperp" role="img">
+    <div className="relative grid place-items-center" style={{ width: box, height: box }} aria-label="Perpink" role="img">
       <div className="absolute rounded-full ely-glow" style={{ width: size * 1.7, height: size * 1.7 }} />
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" style={{ width: box, height: box }} />
       <div style={{ width: size, height: size, perspective: size * 6 }}>

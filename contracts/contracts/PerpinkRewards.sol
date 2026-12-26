@@ -9,7 +9,7 @@ import {BitMaps} from "@openzeppelin/contracts/utils/structs/BitMaps.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
- * @title Elyperp Rewards
+ * @title Perpink Rewards
  * @notice Reward rounds paid as claims. For each round the owner publishes a Merkle root of
  *         (index, account, amount) entries and deposits the full total up front. Each listed
  *         account claims its own amount; anyone may submit a claim for an account, but the
@@ -22,7 +22,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
  *         ["uint256","address","uint256"]: keccak256(bytes.concat(keccak256(abi.encode(index, account, amount)))).
  *         `scripts/make-round.ts` builds the root and every proof from a CSV.
  */
-contract ElyperpRewards is Ownable2Step, ReentrancyGuard {
+contract PerpinkRewards is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
     using BitMaps for BitMaps.BitMap;
 
@@ -36,7 +36,7 @@ contract ElyperpRewards is Ownable2Step, ReentrancyGuard {
         uint128 claimed; // paid out so far
         uint64 deadline; // claims accepted until this time (unix seconds)
         bool reclaimed;
-        string uri; // where the full list is published (IPFS, GitHub, elyperp.xyz)
+        string uri; // where the full list is published (IPFS, GitHub, the Perpink site)
     }
 
     Round[] private _rounds;

@@ -9,15 +9,15 @@ const DAY = 86400n;
 async function setup() {
   const [owner, alice, bob, carol] = await hre.viem.getWalletClients();
   const token = await hre.viem.deployContract("TestToken");
-  const lock = await hre.viem.deployContract("ElyperpTokenLock");
-  const rewards = await hre.viem.deployContract("ElyperpRewards", [owner.account.address]);
-  const lockAs = (w: typeof owner) => hre.viem.getContractAt("ElyperpTokenLock", lock.address, { client: { wallet: w } });
-  const rewardsAs = (w: typeof owner) => hre.viem.getContractAt("ElyperpRewards", rewards.address, { client: { wallet: w } });
+  const lock = await hre.viem.deployContract("PerpinkTokenLock");
+  const rewards = await hre.viem.deployContract("PerpinkRewards", [owner.account.address]);
+  const lockAs = (w: typeof owner) => hre.viem.getContractAt("PerpinkTokenLock", lock.address, { client: { wallet: w } });
+  const rewardsAs = (w: typeof owner) => hre.viem.getContractAt("PerpinkRewards", rewards.address, { client: { wallet: w } });
   const now = BigInt(await time.latest());
   return { owner, alice, bob, carol, token, lock, rewards, lockAs, rewardsAs, now };
 }
 
-describe("ElyperpTokenLock", () => {
+describe("PerpinkTokenLock", () => {
   it("locks, releases nothing before the cliff, vests linearly, then fully", async () => {
     const { alice, token, lock, lockAs, rewardsAs, now } = await setup();
     const amt = parseEther("1000");
@@ -95,7 +95,7 @@ describe("ElyperpTokenLock", () => {
   });
 });
 
-describe("ElyperpRewards", () => {
+describe("PerpinkRewards", () => {
   async function round(entries: [string, bigint][]) {
     const values = entries.map(([acc, amt], i) => [BigInt(i), acc, amt] as [bigint, string, bigint]);
     const tree = StandardMerkleTree.of(values, ["uint256", "address", "uint256"]);
@@ -108,7 +108,7 @@ describe("ElyperpRewards", () => {
     const { owner, alice, bob, carol, token, rewards, lockAs, rewardsAs, now } = await setup();
     const r = await round([[alice.account.address, parseEther("10")], [bob.account.address, parseEther("25")]]);
     await token.write.approve([rewards.address, r.total]);
-    await rewards.write.createRound([token.address, r.root, r.total, now + 30n * DAY, "https://www.elyperp.xyz/rewards/1.json"]);
+    await rewards.write.createRound([token.address, r.root, r.total, now + 30n * DAY, "https://example.com/rewards/1.json"]);
     const asCarol = await rewardsAs(carol);
     // carol submits alice's claim: tokens still go to alice
     await asCarol.write.claim([0n, 0n, alice.account.address, parseEther("10"), r.proof(0)]);

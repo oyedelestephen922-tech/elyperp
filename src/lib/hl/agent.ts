@@ -8,7 +8,7 @@ import { getHttpTransport, getInfo } from "./clients";
 
 // The wallet signs approveAgent once for a key generated in the browser. That key signs
 // orders afterwards. It can trade but cannot withdraw.
-const AGENT_NAME = "Elyperp";
+const AGENT_NAME = "Perpink";
 
 export interface StoredAgent {
   privateKey: `0x${string}`;
