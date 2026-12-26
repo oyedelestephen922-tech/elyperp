@@ -101,7 +101,15 @@ Leaves use OpenZeppelin's StandardMerkleTree with `["uint256","address","uint256
 
 ## Deployed on Ink
 
-Not deployed yet. After `npm run deploy`, the addresses go here.
+Deployed Dec 26, 2026 from new wallets (deployer `0x2976…1592`). All three are verified on [Sourcify](https://sourcify.dev) with an exact match (creation and runtime bytecode). Addresses are also in `deployments/ink.json`.
+
+| Contract | Address | Owner |
+|---|---|---|
+| PerpinkIntelRegistry | [`0x0ba1c2b3f5720f5b0255fbe06ed15e2766193b0c`](https://explorer.inkonchain.com/address/0x0ba1c2b3f5720f5b0255fbe06ed15e2766193b0c?tab=contract) | `0xfabde890752376b9BCFeCEA97659f826f922222B`; publisher `0x790C3282BB60db2d330055505091E9Daf54760D6` |
+| PerpinkTokenLock | [`0x6f60477710c841457f0b0e5306c0999424f5bb03`](https://explorer.inkonchain.com/address/0x6f60477710c841457f0b0e5306c0999424f5bb03?tab=contract) | none |
+| PerpinkRewards | [`0xcfacad3c58d27e6045100a169f4b25c004f420fc`](https://explorer.inkonchain.com/address/0xcfacad3c58d27e6045100a169f4b25c004f420fc?tab=contract) | `0xfabde890752376b9BCFeCEA97659f826f922222B` |
+
+The contracts were compiled on Windows, so the source files had CRLF line endings. To reproduce the exact bytecode (and metadata hash), compile with CRLF line endings in `contracts/*.sol`.
 
 ## History
 

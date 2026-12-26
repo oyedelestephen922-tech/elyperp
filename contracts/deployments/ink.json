@@ -1,0 +1,12 @@
+{
+  "network": "ink",
+  "chainId": 57073,
+  "deployedAt": "2026-12-26",
+  "deployer": "0x29766c05dcff5bed4fb8805a30220d351b821592",
+  "owner": "0xfabde890752376b9BCFeCEA97659f826f922222B",
+  "publisher": "0x790C3282BB60db2d330055505091E9Daf54760D6",
+  "PerpinkIntelRegistry": "0x0ba1c2b3f5720f5b0255fbe06ed15e2766193b0c",
+  "PerpinkTokenLock": "0x6f60477710c841457f0b0e5306c0999424f5bb03",
+  "PerpinkRewards": "0xcfacad3c58d27e6045100a169f4b25c004f420fc",
+  "verified": "Sourcify exact match (creation + runtime) for all three, Dec 26, 2026"
+}

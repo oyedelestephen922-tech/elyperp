@@ -81,12 +81,22 @@ async function main() {
   const rewards = await hre.viem.deployContract("PerpinkRewards", [owner]);
   console.log(`PerpinkRewards        ${rewards.address}`);
 
-  // Sanity checks straight from the chain.
-  const regOwner = getAddress(await registry.read.owner());
-  const isPub = await registry.read.isPublisher([publisher]);
-  const rewOwner = getAddress(await rewards.read.owner());
-  if (regOwner !== owner || !isPub || rewOwner !== owner) throw new Error("On-chain owner/publisher check failed. Do not use these contracts; tell Claude.");
-  console.log("Owner and publisher checked on-chain.");
+  // Sanity checks straight from the chain. Public RPCs can lag a few seconds behind a fresh
+  // deploy (a read can hit a node that hasn't seen the block yet), so retry before judging.
+  let checked = false;
+  for (let attempt = 1; attempt <= 10 && !checked; attempt++) {
+    try {
+      const regOwner = getAddress(await registry.read.owner());
+      const isPub = await registry.read.isPublisher([publisher]);
+      const rewOwner = getAddress(await rewards.read.owner());
+      if (regOwner !== owner || !isPub || rewOwner !== owner) throw new Error("On-chain owner/publisher check failed. Do not use these contracts; tell Claude.");
+      checked = true;
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("On-chain owner/publisher check failed")) throw e;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+  console.log(checked ? "Owner and publisher checked on-chain." : "Couldn't read the new contracts back yet (RPC lag). Continuing; Claude can check them on-chain.");
 
   const out = {
     network: hre.network.name,
