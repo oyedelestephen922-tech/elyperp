@@ -8,8 +8,8 @@ export function Logo({ className }: { className?: string }) {
     <span className={clsx("flex items-center gap-2 select-none", className)}>
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
         <rect x="1" y="1" width="22" height="22" rx="5" fill="#0f1412" stroke="#18d98b" strokeOpacity=".5" />
-        <path d="M7 7h10M7 12h7M7 17h10" stroke="#18d98b" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M16.5 10.2 19 12l-2.5 1.8" stroke="#18d98b" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 18.2V6.4h4.6a3.9 3.9 0 0 1 0 7.8H8" stroke="#18d98b" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M15.4 17.6 17.4 15.6l2 2" stroke="#c8ff6b" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="font-semibold tracking-tight text-[15px]">
         Perp<span className="text-accent">ink</span>

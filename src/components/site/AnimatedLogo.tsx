@@ -3,8 +3,8 @@ import { useEffect, useId, useRef } from "react";
 
 /**
  * Large Perpink mark shaped like a thick coin.
- * Each cycle it faces the viewer for a moment (so the E reads clearly), then makes one fast
- * full turn and throws sparks off its edges. Both faces show a correctly-oriented E, and the
+ * Each cycle it faces the viewer for a moment (so the P reads clearly), then makes one fast
+ * full turn and throws sparks off its edges. Both faces show a correctly-oriented P, and the
  * coin has real thickness, so it never disappears or reads mirrored mid-turn.
  * Sparks spawn from the rim, never across the face. Respects reduced-motion.
  */
@@ -41,7 +41,7 @@ function Face({ size, back }: { size: number; back?: boolean }) {
           <stop offset="0" stopColor="#14261d" />
           <stop offset="1" stopColor="#050806" />
         </linearGradient>
-        <linearGradient id={`ely-ink-${uid}`} gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="18" y2="18">
+        <linearGradient id={`ely-ink-${uid}`} gradientUnits="userSpaceOnUse" x1="7" y1="5" x2="15" y2="19">
           <stop offset="0" stopColor="#ffffff" />
           <stop offset=".45" stopColor="#7dffc4" />
           <stop offset="1" stopColor="#18d98b" />
@@ -49,13 +49,10 @@ function Face({ size, back }: { size: number; back?: boolean }) {
       </defs>
       <rect x="0.8" y="0.8" width="22.4" height="22.4" rx="5.2" fill={`url(#ely-face-${uid})`} stroke="#18d98b" strokeWidth=".9" />
       <rect x="2.1" y="2.1" width="19.8" height="19.8" rx="4.2" fill="none" stroke="#18d98b" strokeOpacity=".25" strokeWidth=".4" />
-      {/* the E: three bars (userSpaceOnUse: a gradient sized to a flat line's box would draw nothing) */}
-      <g stroke={`url(#ely-ink-${uid})`} strokeWidth="2.9" strokeLinecap="round">
-        <path d="M6.6 6.8h10.4" />
-        <path d="M6.6 12h7.2" />
-        <path d="M6.6 17.2h10.4" />
-      </g>
-      <path d="M16.4 9.9 19.2 12l-2.8 2.1" stroke="#c8ff6b" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {/* the P (userSpaceOnUse: the gradient is laid out in the 24x24 box, not the path's own bounds) */}
+      <path d="M8 18.2V6.4h4.6a3.9 3.9 0 0 1 0 7.8H8" fill="none" stroke={`url(#ely-ink-${uid})`} strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
+      {/* the up tick */}
+      <path d="M15.4 17.6 17.4 15.6l2 2" stroke="#c8ff6b" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

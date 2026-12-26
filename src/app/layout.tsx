@@ -13,7 +13,7 @@ const DESCRIPTION = "Trade crypto, stock, index and gold perpetuals on Hyperliqu
 const X_HANDLE = `@${SOCIAL.x.replace(/\/+$/, "").split("/").pop()}`;
 
 const CARD = {
-  url: "/og/perpink-card.png",
+  url: "/og/perpink-card-v2.png",
   width: 1200,
   height: 630,
   type: "image/png",
